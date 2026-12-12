@@ -5,7 +5,6 @@ import {
 } from "@/components/templates/tool-placeholder";
 import {
   buildMeta,
-  breadcrumbJsonLd,
   ldJsonScript,
   SITE_URL,
 } from "@/lib/seo";
@@ -170,7 +169,6 @@ export const Route = createFileRoute("/p/pool-wifi-guide")({
       ],
       links: meta.links,
       scripts: [
-        ldJsonScript(breadcrumbJsonLd(BREADCRUMBS)),
         ldJsonScript({
           "@context": "https://schema.org",
           "@type": "FAQPage",

@@ -1,3 +1,4 @@
+import { BreadcrumbsWithSchema } from "@/components/breadcrumbs-jsonld";
 import { SiteHeader, SiteFooter } from "@/components/site-layout";
 
 export interface ToolPlaceholderProps {
@@ -56,24 +57,11 @@ export function ToolPlaceholderPage({
           />
           <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/85 to-background/40" />
           <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
-            {/* Breadcrumb trail (visible) */}
-            <nav
-              aria-label="Breadcrumb"
+            {/* Breadcrumb trail, visible and as BreadcrumbList JSON-LD (the routes no longer add their own). */}
+            <BreadcrumbsWithSchema
+              items={breadcrumbItems}
               className="mb-4 text-xs text-muted-foreground"
-            >
-              {breadcrumbItems.map((b, i) => (
-                <span key={b.path}>
-                  {i > 0 && <span className="mx-1">/</span>}
-                  {i < breadcrumbItems.length - 1 ? (
-                    <a href={b.path} className="hover:text-foreground">
-                      {b.name}
-                    </a>
-                  ) : (
-                    <span className="text-foreground">{b.name}</span>
-                  )}
-                </span>
-              ))}
-            </nav>
+            />
             <div className="max-w-2xl">
               <div className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
                 {eyebrow}
