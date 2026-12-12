@@ -6,7 +6,7 @@ import { configuredProviderName } from "@/server/inventory/config.server";
 
 /**
  * Monitoring for the inventory sync: the configured provider and read source, the public provider the view
- * shows, the last successful sync per provider and how old it is, the last ten runs, and active / public counts.
+ * shows, the last successful sync per provider and how old it is, the last ten runs, and active listings for the configured provider, and the public count the view serves.
  * `healthy` is false when the last success is older than INVENTORY_STALE_HOURS (default 3) or the latest run
  * failed. Same auth as every hook.
  */
@@ -14,6 +14,12 @@ async function handle(request: Request) {
   const unauth = await authorizeHookRequest(request);
   if (unauth) return unauth;
   const sb = supabaseAdmin as any;
+  let provider: string;
+  try {
+    provider = configuredProviderName();
+  } catch (err) {
+    provider = `invalid: ${err instanceof Error ? err.message : String(err)}`;
+  }
   const staleHours =
     Number(process.env.INVENTORY_STALE_HOURS) > 0 ? Number(process.env.INVENTORY_STALE_HOURS) : 3;
   const [settings, last, runs, active, publicCount] = await Promise.all([
@@ -29,6 +35,7 @@ async function handle(request: Request) {
     sb
       .from("inventory_listings")
       .select("provider", { count: "exact", head: true })
+      .eq("provider", provider)
       .eq("is_active", true),
     sb
       .from("inventory_listings_compat")
@@ -42,12 +49,6 @@ async function handle(request: Request) {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });
-  let provider: string;
-  try {
-    provider = configuredProviderName();
-  } catch (err) {
-    provider = `invalid: ${err instanceof Error ? err.message : String(err)}`;
-  }
   const lastForProvider = (last.data ?? []).find((r: any) => r.provider === provider) ?? null;
   const ageHours = lastForProvider?.finished_at
     ? (Date.now() - Date.parse(lastForProvider.finished_at)) / 3_600_000
