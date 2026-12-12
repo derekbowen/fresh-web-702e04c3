@@ -20,12 +20,18 @@ export function createSupabaseStore(client: SupabaseClient): InventoryStore {
   const sb = client as any;
   return {
     async acquireLock(owner, ttlSeconds) {
-      const { data, error } = await sb.rpc("inventory_sync_try_lock", { p_owner: owner, p_ttl_seconds: ttlSeconds });
+      const { data, error } = await sb.rpc("inventory_sync_try_lock", {
+        p_owner: owner,
+        p_ttl_seconds: ttlSeconds,
+      });
       if (error) fail("Taking the sync lock", error);
       return data === true;
     },
     async renewLock(owner, ttlSeconds) {
-      const { data, error } = await sb.rpc("inventory_sync_renew_lock", { p_owner: owner, p_ttl_seconds: ttlSeconds });
+      const { data, error } = await sb.rpc("inventory_sync_renew_lock", {
+        p_owner: owner,
+        p_ttl_seconds: ttlSeconds,
+      });
       if (error) fail("Renewing the sync lock", error);
       return data === true;
     },
@@ -38,7 +44,9 @@ export function createSupabaseStore(client: SupabaseClient): InventoryStore {
       if (error) fail("Recording the run", error);
     },
     async finishRun(run) {
-      const { error } = await sb.from("inventory_sync_runs").upsert(runRow(run), { onConflict: "id" });
+      const { error } = await sb
+        .from("inventory_sync_runs")
+        .upsert(runRow(run), { onConflict: "id" });
       if (error) fail("Recording the run's result", error);
     },
     async readState(provider) {
@@ -52,13 +60,17 @@ export function createSupabaseStore(client: SupabaseClient): InventoryStore {
           .range(from, from + PAGE - 1);
         if (error) fail("Reading the current snapshot", error);
         const rows: any[] = data ?? [];
-        for (const r of rows) out.set(r.provider_listing_id, { hash: r.content_hash, active: r.is_active === true });
+        for (const r of rows)
+          out.set(r.provider_listing_id, { hash: r.content_hash, active: r.is_active === true });
         if (rows.length < PAGE) return out;
       }
     },
     async upsert(rows, runId, at) {
       if (rows.length === 0) return;
-      const { error } = await sb.from("inventory_listings").upsert(rows.map((r) => listingRow(r, runId, at)), { onConflict: "provider,provider_listing_id" });
+      const { error } = await sb.from("inventory_listings").upsert(
+        rows.map((r) => listingRow(r, runId, at)),
+        { onConflict: "provider,provider_listing_id" },
+      );
       if (error) fail(`Writing ${rows.length} listings`, error);
     },
     async deactivate(provider, ids, runId, at) {
@@ -151,6 +163,15 @@ function runRow(run: RunRecord) {
     price_mismatch_count: run.priceMismatches,
     error_code: run.errorCode,
     error_message: run.errorMessage,
-    stats: { pages: run.pages, restarts: run.restarts, received: run.received, unchangedReported: run.unchangedReported, duplicates: run.duplicates, conflictingDuplicates: run.conflictingDuplicates, warnings: run.warnings, samples: run.samples },
+    stats: {
+      pages: run.pages,
+      restarts: run.restarts,
+      received: run.received,
+      unchangedReported: run.unchangedReported,
+      duplicates: run.duplicates,
+      conflictingDuplicates: run.conflictingDuplicates,
+      warnings: run.warnings,
+      samples: run.samples,
+    },
   };
 }

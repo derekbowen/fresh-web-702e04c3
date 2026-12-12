@@ -4,7 +4,10 @@
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function listingPath(slug: string | null | undefined, id: string | null | undefined): string {
+export function listingPath(
+  slug: string | null | undefined,
+  id: string | null | undefined,
+): string {
   const key = id ?? "";
   if (UUID.test(key)) return `/l/${slug}/${key}`;
   return `/l/${encodeURIComponent(key)}`;

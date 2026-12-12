@@ -6,7 +6,13 @@
  */
 import { getJsonWithRetry, type RetryOptions } from "../http.ts";
 import { roundCoord } from "../geo.ts";
-import { SyncError, type InventoryListing, type InventoryProvider, type ProviderPage, type ReadOptions } from "../model.ts";
+import {
+  SyncError,
+  type InventoryListing,
+  type InventoryProvider,
+  type ProviderPage,
+  type ReadOptions,
+} from "../model.ts";
 
 export type SunoblackOptions = RetryOptions & {
   /** The feed's first page, e.g. https://www.poolrentalnearme.com/feeds/v1/inventory.json */
@@ -16,7 +22,8 @@ export type SunoblackOptions = RetryOptions & {
 };
 
 export function createSunoblackProvider(options: SunoblackOptions): InventoryProvider {
-  if (!/^https:\/\/[^/]+\/.+/.test(options.feedUrl)) throw new SyncError("config", "SUNOBLACK_FEED_URL must be the feed's https address");
+  if (!/^https:\/\/[^/]+\/.+/.test(options.feedUrl))
+    throw new SyncError("config", "SUNOBLACK_FEED_URL must be the feed's https address");
   const maxPages = options.maxPages ?? 10_000;
   return {
     name: "sunoblack",
@@ -29,44 +36,90 @@ export function createSunoblackProvider(options: SunoblackOptions): InventoryPro
       let url: string | null = first.toString();
       let n = 0;
       while (url !== null) {
-        if (visited.has(url)) throw new SyncError("incomplete", "The feed's next page points back at a page already read", { page: n });
+        if (visited.has(url))
+          throw new SyncError(
+            "incomplete",
+            "The feed's next page points back at a page already read",
+            { page: n },
+          );
         visited.add(url);
         n += 1;
-        if (n > maxPages) throw new SyncError("incomplete", `The feed ran past ${maxPages} pages`, { page: n });
+        if (n > maxPages)
+          throw new SyncError("incomplete", `The feed ran past ${maxPages} pages`, { page: n });
         const body = await getJsonWithRetry(url, options);
         const page = checkPage(body, n);
-        if (page.next !== null && new URL(page.next).origin !== origin) throw new SyncError("malformed", "The feed's next page is on another host", { page: n });
-        if (page.next === null && page.complete !== true) throw new SyncError("incomplete", "The feed ended without saying it was complete", { page: n });
+        if (page.next !== null && new URL(page.next).origin !== origin)
+          throw new SyncError("malformed", "The feed's next page is on another host", { page: n });
+        if (page.next === null && page.complete !== true)
+          throw new SyncError("incomplete", "The feed ended without saying it was complete", {
+            page: n,
+          });
         const listings: InventoryListing[] = [];
         const rejected: ProviderPage["rejected"] = [];
         for (const raw of page.listings) {
           try {
             listings.push(toListing(raw));
           } catch (err) {
-            rejected.push({ providerId: typeof raw?.id === "string" ? raw.id : null, reason: err instanceof Error ? err.message : String(err) });
+            rejected.push({
+              providerId: typeof raw?.id === "string" ? raw.id : null,
+              reason: err instanceof Error ? err.message : String(err),
+            });
           }
         }
-        yield { listings, unchanged: page.unchanged, rejected, ...(typeof page.total === "number" ? { total: page.total } : {}) };
+        yield {
+          listings,
+          unchanged: page.unchanged,
+          rejected,
+          ...(typeof page.total === "number" ? { total: page.total } : {}),
+        };
         url = page.next;
       }
     },
   };
 }
 
-type FeedPage = { listings: any[]; unchanged: string[]; total?: number; next: string | null; complete: boolean };
+type FeedPage = {
+  listings: any[];
+  unchanged: string[];
+  total?: number;
+  next: string | null;
+  complete: boolean;
+};
 
 function checkPage(body: unknown, n: number): FeedPage {
   const b = body as Record<string, unknown> | null;
-  if (b === null || typeof b !== "object") throw new SyncError("malformed", "The feed page isn't an object", { page: n });
-  if (b.version !== 1) throw new SyncError("malformed", `The feed is version ${String(b.version)}; this engine reads version 1`, { page: n });
-  if (!Array.isArray(b.listings)) throw new SyncError("malformed", "The feed page has no listings array", { page: n });
-  if (b.next !== null && typeof b.next !== "string") throw new SyncError("malformed", "The feed page's next is neither an address nor null", { page: n });
-  if (typeof b.complete !== "boolean") throw new SyncError("malformed", "The feed page doesn't say whether it is complete", { page: n });
-  if (b.complete !== (b.next === null)) throw new SyncError("malformed", "The feed page's complete and next disagree", { page: n });
+  if (b === null || typeof b !== "object")
+    throw new SyncError("malformed", "The feed page isn't an object", { page: n });
+  if (b.version !== 1)
+    throw new SyncError(
+      "malformed",
+      `The feed is version ${String(b.version)}; this engine reads version 1`,
+      { page: n },
+    );
+  if (!Array.isArray(b.listings))
+    throw new SyncError("malformed", "The feed page has no listings array", { page: n });
+  if (b.next !== null && typeof b.next !== "string")
+    throw new SyncError("malformed", "The feed page's next is neither an address nor null", {
+      page: n,
+    });
+  if (typeof b.complete !== "boolean")
+    throw new SyncError("malformed", "The feed page doesn't say whether it is complete", {
+      page: n,
+    });
+  if (b.complete !== (b.next === null))
+    throw new SyncError("malformed", "The feed page's complete and next disagree", { page: n });
   const unchanged = b.unchanged === undefined ? [] : b.unchanged;
-  if (!Array.isArray(unchanged) || !unchanged.every((id) => typeof id === "string" && id !== "")) throw new SyncError("malformed", "The feed page's unchanged list is malformed", { page: n });
-  if (b.total !== undefined && !(Number.isInteger(b.total) && (b.total as number) >= 0)) throw new SyncError("malformed", "The feed page's total is malformed", { page: n });
-  return { listings: b.listings, unchanged: unchanged as string[], total: b.total as number | undefined, next: b.next as string | null, complete: b.complete };
+  if (!Array.isArray(unchanged) || !unchanged.every((id) => typeof id === "string" && id !== ""))
+    throw new SyncError("malformed", "The feed page's unchanged list is malformed", { page: n });
+  if (b.total !== undefined && !(Number.isInteger(b.total) && (b.total as number) >= 0))
+    throw new SyncError("malformed", "The feed page's total is malformed", { page: n });
+  return {
+    listings: b.listings,
+    unchanged: unchanged as string[],
+    total: b.total as number | undefined,
+    next: b.next as string | null,
+    complete: b.complete,
+  };
 }
 
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
@@ -89,13 +142,21 @@ export function toListing(r: any): InventoryListing {
     description: typeof r.description === "string" ? r.description : "",
     category: str(r.category),
     listingType: str(r.listingType?.key),
-    images: Array.isArray(r.images) ? r.images.map((img: any) => img?.url).filter((u: unknown): u is string => typeof u === "string" && u !== "") : [],
+    images: Array.isArray(r.images)
+      ? r.images
+          .map((img: any) => img?.url)
+          .filter((u: unknown): u is string => typeof u === "string" && u !== "")
+      : [],
     priceAmountCents: int(price.amountCents),
     customerPriceCents: int(price.customerCents),
     currency: str(price.currency),
     unit: str(price.unit),
     maxGuests: int(r.maxGuests),
-    amenities: Array.isArray(r.amenities) ? r.amenities.map((a: any) => a?.key).filter((k: unknown): k is string => typeof k === "string" && k !== "") : [],
+    amenities: Array.isArray(r.amenities)
+      ? r.amenities
+          .map((a: any) => a?.key)
+          .filter((k: unknown): k is string => typeof k === "string" && k !== "")
+      : [],
     waterType: str(r.waterType?.key),
     ratingAverage: typeof r.rating?.average === "number" ? r.rating.average : null,
     reviewCount: int(r.rating?.count) ?? 0,

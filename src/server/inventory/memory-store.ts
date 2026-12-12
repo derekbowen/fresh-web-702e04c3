@@ -6,7 +6,13 @@
 import type { InventoryStore, RunRecord, StoredRow, StoredState } from "./engine.ts";
 import type { ProviderName } from "./model.ts";
 
-export type MemoryRow = StoredRow & { active: boolean; firstSeenAt: string; lastChangedAt: string; deactivatedAt: string | null; lastRunId: string };
+export type MemoryRow = StoredRow & {
+  active: boolean;
+  firstSeenAt: string;
+  lastChangedAt: string;
+  deactivatedAt: string | null;
+  lastRunId: string;
+};
 
 export class MemoryStore implements InventoryStore {
   rows = new Map<string, MemoryRow>();
@@ -58,7 +64,8 @@ export class MemoryStore implements InventoryStore {
   async readState(provider: ProviderName) {
     this.maybeFail("readState");
     const out = new Map<string, StoredState>();
-    for (const r of this.rows.values()) if (r.provider === provider) out.set(r.providerId, { hash: r.hash, active: r.active });
+    for (const r of this.rows.values())
+      if (r.provider === provider) out.set(r.providerId, { hash: r.hash, active: r.active });
     return out;
   }
 
@@ -67,7 +74,14 @@ export class MemoryStore implements InventoryStore {
     for (const row of rows) {
       const k = this.key(row.provider, row.providerId);
       const before = this.rows.get(k);
-      this.rows.set(k, { ...structuredClone(row), active: true, firstSeenAt: before?.firstSeenAt ?? at, lastChangedAt: at, deactivatedAt: null, lastRunId: runId });
+      this.rows.set(k, {
+        ...structuredClone(row),
+        active: true,
+        firstSeenAt: before?.firstSeenAt ?? at,
+        lastChangedAt: at,
+        deactivatedAt: null,
+        lastRunId: runId,
+      });
       this.writes.upserts += 1;
     }
   }
@@ -88,17 +102,30 @@ export class MemoryStore implements InventoryStore {
   async lastHighWaterMark(provider: ProviderName) {
     for (let i = this.runs.length - 1; i >= 0; i -= 1) {
       const r = this.runs[i];
-      if (r.provider === provider && (r.status === "success" || r.status === "success_with_warnings") && r.highWaterMark) return r.highWaterMark;
+      if (
+        r.provider === provider &&
+        (r.status === "success" || r.status === "success_with_warnings") &&
+        r.highWaterMark
+      )
+        return r.highWaterMark;
     }
     return null;
   }
 
   /** What the public view would show: active, not excluded. */
   publicRows(provider: ProviderName): MemoryRow[] {
-    return [...this.rows.values()].filter((r) => r.provider === provider && r.active && r.exclusion === null);
+    return [...this.rows.values()].filter(
+      (r) => r.provider === provider && r.active && r.exclusion === null,
+    );
   }
 
   lastSuccess(provider: ProviderName): RunRecord | undefined {
-    return [...this.runs].reverse().find((r) => r.provider === provider && (r.status === "success" || r.status === "success_with_warnings"));
+    return [...this.runs]
+      .reverse()
+      .find(
+        (r) =>
+          r.provider === provider &&
+          (r.status === "success" || r.status === "success_with_warnings"),
+      );
   }
 }

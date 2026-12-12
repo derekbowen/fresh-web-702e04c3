@@ -90,5 +90,7 @@ export class SyncError extends Error {
 }
 
 export function isSyncError(err: unknown): err is SyncError {
-  return err instanceof Error && err.name === "SyncError" && typeof (err as SyncError).code === "string";
+  return (
+    err instanceof Error && err.name === "SyncError" && typeof (err as SyncError).code === "string"
+  );
 }

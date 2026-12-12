@@ -16,7 +16,9 @@ export type InventoryReadSource = "synced_listings" | "inventory_listings_compat
 export function inventoryReadSource(
   env: Record<string, string | undefined> = typeof process === "undefined" ? {} : process.env,
 ): InventoryReadSource {
-  return (env.INVENTORY_READ_SOURCE ?? "").trim().toLowerCase() === "inventory" ? "inventory_listings_compat" : "synced_listings";
+  return (env.INVENTORY_READ_SOURCE ?? "").trim().toLowerCase() === "inventory"
+    ? "inventory_listings_compat"
+    : "synced_listings";
 }
 
 /**

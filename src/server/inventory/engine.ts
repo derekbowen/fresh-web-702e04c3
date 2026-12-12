@@ -15,8 +15,19 @@
  * Pure module: the provider, the store and the clock are injected.
  */
 import { loadGazetteer, resolveLocation } from "./geo.ts";
-import { contentHash, exclusionReason, expectedCustomerCents, validateListing } from "./validate.ts";
-import { SyncError, isSyncError, type InventoryListing, type InventoryProvider, type ProviderName } from "./model.ts";
+import {
+  contentHash,
+  exclusionReason,
+  expectedCustomerCents,
+  validateListing,
+} from "./validate.ts";
+import {
+  SyncError,
+  isSyncError,
+  type InventoryListing,
+  type InventoryProvider,
+  type ProviderName,
+} from "./model.ts";
 
 export type StoredState = { hash: string | null; active: boolean };
 
@@ -25,7 +36,13 @@ export type StoredRow = InventoryListing & {
   exclusion: string | null;
 };
 
-export type RunStatus = "running" | "success" | "success_with_warnings" | "failed" | "skipped" | "dry_run";
+export type RunStatus =
+  | "running"
+  | "success"
+  | "success_with_warnings"
+  | "failed"
+  | "skipped"
+  | "dry_run";
 
 export type RunRecord = {
   runId: string;
@@ -160,7 +177,11 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
   const keepLock = async () => {
     if (Date.now() - lastRenew < (ttl * 1000) / 3) return;
     lastRenew = Date.now();
-    if (!(await store.renewLock(runId, ttl))) throw new SyncError("store", "The sync lock was lost mid-run (another run took it after the lease ran out)");
+    if (!(await store.renewLock(runId, ttl)))
+      throw new SyncError(
+        "store",
+        "The sync lock was lost mid-run (another run took it after the lease ran out)",
+      );
   };
 
   try {
@@ -187,7 +208,9 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
       if (lost.length > 0) {
         // The provider says these are unchanged, but we don't hold them as active: our snapshot is behind, so
         // read everything once rather than trust it.
-        run.warnings.push(`${lost.length} listing(s) reported unchanged are not in the active snapshot: re-read in full.`);
+        run.warnings.push(
+          `${lost.length} listing(s) reported unchanged are not in the active snapshot: re-read in full.`,
+        );
         lost.slice(0, SAMPLE).forEach((id) => sample("unchangedNotHeld", id));
         run.mode = "full";
         run.since = null;
@@ -203,22 +226,47 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
     run.rejected = walk.rejectedIds.size + walk.rejectedWithoutId;
     const maxInvalid = options.maxInvalidRatio ?? 0.05;
     if (bad > 2 && bad / Math.max(1, received) > maxInvalid) {
-      throw new SyncError("malformed", `${bad} of ${received} records could not be read (more than ${Math.round(maxInvalid * 100)}%)`, { bad, received });
+      throw new SyncError(
+        "malformed",
+        `${bad} of ${received} records could not be read (more than ${Math.round(maxInvalid * 100)}%)`,
+        { bad, received },
+      );
     }
-    const present = new Set<string>([...walk.listings.keys(), ...walk.unchanged, ...walk.invalid.keys(), ...walk.rejectedIds]);
+    const present = new Set<string>([
+      ...walk.listings.keys(),
+      ...walk.unchanged,
+      ...walk.invalid.keys(),
+      ...walk.rejectedIds,
+    ]);
     run.presentAfter = present.size;
     run.providerTotal = walk.total ?? null;
     if (walk.total !== undefined) {
       const slack = Math.max(5, Math.ceil(walk.total * 0.02));
       if (present.size < walk.total - slack) {
-        throw new SyncError("incomplete", `Read ${present.size} listings but the provider reported ${walk.total} at the start`, { present: present.size, total: walk.total });
+        throw new SyncError(
+          "incomplete",
+          `Read ${present.size} listings but the provider reported ${walk.total} at the start`,
+          { present: present.size, total: walk.total },
+        );
       }
     }
     const minGuard = options.minSnapshotForGuard ?? 20;
     const maxDrop = options.maxDropRatio ?? 0.2;
-    const confirmed = options.allowDropTo !== undefined && options.allowDropTo !== null && present.size >= options.allowDropTo;
-    if (!confirmed && activeBefore > 0 && (present.size === 0 || (activeBefore >= minGuard && present.size < activeBefore * (1 - maxDrop)))) {
-      throw new SyncError("reduction", `Inventory would drop from ${activeBefore} to ${present.size}; confirm with allowDropTo=${present.size} if this is real`, { activeBefore, present: present.size });
+    const confirmed =
+      options.allowDropTo !== undefined &&
+      options.allowDropTo !== null &&
+      present.size >= options.allowDropTo;
+    if (
+      !confirmed &&
+      activeBefore > 0 &&
+      (present.size === 0 ||
+        (activeBefore >= minGuard && present.size < activeBefore * (1 - maxDrop)))
+    ) {
+      throw new SyncError(
+        "reduction",
+        `Inventory would drop from ${activeBefore} to ${present.size}; confirm with allowDropTo=${present.size} if this is real`,
+        { activeBefore, present: present.size },
+      );
     }
 
     // ---- shape what was read -------------------------------------------------------------------------------
@@ -227,10 +275,29 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
     let highWater: string | null = null;
     for (const l of walk.listings.values()) {
       const located = g
-        ? resolveLocation(g, { city: l.city, stateCode: l.stateCode, country: l.country, lat: l.latitude, lng: l.longitude, source: l.locationSource })
+        ? resolveLocation(g, {
+            city: l.city,
+            stateCode: l.stateCode,
+            country: l.country,
+            lat: l.latitude,
+            lng: l.longitude,
+            source: l.locationSource,
+          })
         : { city: l.city, stateCode: l.stateCode, country: l.country, source: l.locationSource };
-      const listing: InventoryListing = { ...l, city: located.city, stateCode: located.stateCode, country: located.country, locationSource: located.source };
-      if (listing.priceAmountCents !== null && listing.priceAmountCents > 0 && listing.customerPriceCents !== null && listing.customerPriceCents !== expectedCustomerCents(listing.priceAmountCents, options.feePct)) {
+      const listing: InventoryListing = {
+        ...l,
+        city: located.city,
+        stateCode: located.stateCode,
+        country: located.country,
+        locationSource: located.source,
+      };
+      if (
+        listing.priceAmountCents !== null &&
+        listing.priceAmountCents > 0 &&
+        listing.customerPriceCents !== null &&
+        listing.customerPriceCents !==
+          expectedCustomerCents(listing.priceAmountCents, options.feePct)
+      ) {
         run.priceMismatches += 1;
         sample("priceMismatch", listing.providerId);
       }
@@ -239,7 +306,11 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
         run.excluded += 1;
         sample(exclusion, listing.providerId);
       }
-      if (listing.updatedAt !== null && (highWater === null || Date.parse(listing.updatedAt) > Date.parse(highWater))) highWater = listing.updatedAt;
+      if (
+        listing.updatedAt !== null &&
+        (highWater === null || Date.parse(listing.updatedAt) > Date.parse(highWater))
+      )
+        highWater = listing.updatedAt;
       const hash = contentHash(listing) + (exclusion ? `:${exclusion}` : "");
       const before = state.get(listing.providerId);
       if (before === undefined) {
@@ -255,11 +326,18 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
       }
     }
     // Gone: active here, absent from a read now proven complete.
-    const gone = [...state.entries()].filter(([id, s]) => s.active && !present.has(id)).map(([id]) => id);
+    const gone = [...state.entries()]
+      .filter(([id, s]) => s.active && !present.has(id))
+      .map(([id]) => id);
     gone.slice(0, SAMPLE).forEach((id) => sample("deactivated", id));
-    run.highWaterMark = highWater ?? (await store.lastHighWaterMark(provider.name).catch(() => null));
-    if (run.priceMismatches > 0) run.warnings.push(`${run.priceMismatches} listing(s) carry a guest price that isn't the host price plus ${options.feePct}%: check the booking engine's fee.`);
-    if (walk.rejectedWithoutId > 0) run.warnings.push(`${walk.rejectedWithoutId} record(s) had no id.`);
+    run.highWaterMark =
+      highWater ?? (await store.lastHighWaterMark(provider.name).catch(() => null));
+    if (run.priceMismatches > 0)
+      run.warnings.push(
+        `${run.priceMismatches} listing(s) carry a guest price that isn't the host price plus ${options.feePct}%: check the booking engine's fee.`,
+      );
+    if (walk.rejectedWithoutId > 0)
+      run.warnings.push(`${walk.rejectedWithoutId} record(s) had no id.`);
 
     if (options.dryRun) {
       run.deactivated = gone.length;
@@ -278,7 +356,9 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
       await store.upsert(rows.slice(i, i + batch), runId, at);
     }
     if (walk.rejectedWithoutId > 0) {
-      run.warnings.push("Missing listings were not reconciled this run: a record without an id could be any of them.");
+      run.warnings.push(
+        "Missing listings were not reconciled this run: a record without an id could be any of them.",
+      );
     } else {
       for (let i = 0; i < gone.length; i += batch) {
         await keepLock();
@@ -286,10 +366,18 @@ export async function runInventorySync(options: SyncOptions): Promise<RunRecord>
       }
       run.deactivated = gone.length;
     }
-    run.status = run.warnings.length > 0 || run.invalid > 0 || run.rejected > 0 ? "success_with_warnings" : "success";
+    run.status =
+      run.warnings.length > 0 || run.invalid > 0 || run.rejected > 0
+        ? "success_with_warnings"
+        : "success";
     run.finishedAt = now().toISOString();
     await store.finishRun(run);
-    log("success", { runId, inserted: run.inserted, updated: run.updated, deactivated: run.deactivated });
+    log("success", {
+      runId,
+      inserted: run.inserted,
+      updated: run.updated,
+      deactivated: run.deactivated,
+    });
     return run;
   } catch (err) {
     run.status = "failed";
@@ -313,10 +401,23 @@ type Walk = {
   total: number | undefined;
 };
 
-async function readAll(provider: InventoryProvider, run: RunRecord, options: SyncOptions, keepLock: () => Promise<void>, log: NonNullable<SyncOptions["log"]>): Promise<Walk> {
+async function readAll(
+  provider: InventoryProvider,
+  run: RunRecord,
+  options: SyncOptions,
+  keepLock: () => Promise<void>,
+  log: NonNullable<SyncOptions["log"]>,
+): Promise<Walk> {
   const maxRestarts = options.maxRestarts ?? 3;
   for (let attempt = 0; ; attempt += 1) {
-    const walk: Walk = { listings: new Map(), unchanged: new Set(), invalid: new Map(), rejectedIds: new Set(), rejectedWithoutId: 0, total: undefined };
+    const walk: Walk = {
+      listings: new Map(),
+      unchanged: new Set(),
+      invalid: new Map(),
+      rejectedIds: new Set(),
+      rejectedWithoutId: 0,
+      total: undefined,
+    };
     let duplicates = 0;
     let conflicting = 0;
     let pages = 0;
@@ -337,7 +438,11 @@ async function readAll(provider: InventoryProvider, run: RunRecord, options: Syn
             if (contentHash(seen) !== contentHash(l)) {
               conflicting += 1;
               // Keep the newer reading of the two.
-              if (l.updatedAt !== null && (seen.updatedAt === null || Date.parse(l.updatedAt) > Date.parse(seen.updatedAt))) walk.listings.set(l.providerId, l);
+              if (
+                l.updatedAt !== null &&
+                (seen.updatedAt === null || Date.parse(l.updatedAt) > Date.parse(seen.updatedAt))
+              )
+                walk.listings.set(l.providerId, l);
             }
             continue;
           }
@@ -362,7 +467,11 @@ async function readAll(provider: InventoryProvider, run: RunRecord, options: Syn
         log("restart", { attempt: attempt + 1, pages });
         continue;
       }
-      if (isSyncError(err) && err.code === "restart") throw new SyncError("incomplete", `The provider asked for a restart ${attempt + 1} times; giving up for this run`);
+      if (isSyncError(err) && err.code === "restart")
+        throw new SyncError(
+          "incomplete",
+          `The provider asked for a restart ${attempt + 1} times; giving up for this run`,
+        );
       throw err;
     }
   }

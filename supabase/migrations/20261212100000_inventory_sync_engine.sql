@@ -47,8 +47,10 @@ CREATE TABLE IF NOT EXISTS public.inventory_listings (
   UNIQUE (provider, provider_listing_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_inventory_listings_city ON public.inventory_listings (provider, state_code, city_slug) WHERE is_active AND exclusion_reason IS NULL;
-CREATE INDEX IF NOT EXISTS idx_inventory_listings_geo ON public.inventory_listings (provider, latitude, longitude) WHERE is_active AND exclusion_reason IS NULL;
+-- Plain (not partial) indexes: the readers filter through inventory_listings_compat, whose state/is_deleted are
+-- derived columns a partial predicate can't match. Checked with EXPLAIN at 100,000 rows.
+CREATE INDEX IF NOT EXISTS idx_inventory_listings_city ON public.inventory_listings (provider, state_code, city_slug);
+CREATE INDEX IF NOT EXISTS idx_inventory_listings_geo ON public.inventory_listings (provider, latitude, longitude);
 CREATE INDEX IF NOT EXISTS idx_inventory_listings_active ON public.inventory_listings (provider, is_active);
 
 CREATE TABLE IF NOT EXISTS public.inventory_sync_runs (
@@ -128,7 +130,7 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 -- The read-compatible view: inventory_listings shaped exactly like synced_listings, for the public provider
--- only. Readers switch to it with INVENTORY_READ_SOURCE=inventory (src/server/inventory/read-source.ts).
+-- only. Readers switch to it with INVENTORY_READ_SOURCE=inventory (src/lib/inventory-read-source.ts).
 -- Excluded (test/config) and inactive listings read as closed/deleted, so every existing reader's
 -- "published and not deleted" filter keeps them off public pages. No address and no author, ever.
 CREATE OR REPLACE VIEW public.inventory_listings_compat WITH (security_invoker = true) AS

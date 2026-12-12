@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authorizeHookRequest } from "@/server/hook-auth.server";
 import { runInventorySync } from "@/server/inventory/engine";
-import { createConfiguredProvider, createConfiguredStore, syncDefaults } from "@/server/inventory/config.server";
+import {
+  createConfiguredProvider,
+  createConfiguredStore,
+  syncDefaults,
+} from "@/server/inventory/config.server";
 import { isSyncError } from "@/server/inventory/model";
 
 /**
@@ -27,13 +31,24 @@ async function handle(request: Request) {
       mode: url.searchParams.get("mode") === "incremental" ? "incremental" : "full",
       dryRun: defaults.dryRun || url.searchParams.get("dryRun") === "1",
       allowDropTo: allowDropTo !== null && /^\d+$/.test(allowDropTo) ? Number(allowDropTo) : null,
-      log: (event, detail) => console.log(`[inventory-sync] ${event}`, JSON.stringify(detail ?? {})),
+      log: (event, detail) =>
+        console.log(`[inventory-sync] ${event}`, JSON.stringify(detail ?? {})),
     });
     const status = run.status === "failed" ? 500 : run.status === "skipped" ? 409 : 200;
-    return new Response(JSON.stringify(run), { status, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify(run), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
   } catch (err) {
-    const body = { status: "failed", errorCode: isSyncError(err) ? err.code : "unexpected", errorMessage: err instanceof Error ? err.message : String(err) };
-    return new Response(JSON.stringify(body), { status: 500, headers: { "Content-Type": "application/json" } });
+    const body = {
+      status: "failed",
+      errorCode: isSyncError(err) ? err.code : "unexpected",
+      errorMessage: err instanceof Error ? err.message : String(err),
+    };
+    return new Response(JSON.stringify(body), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 }
 
