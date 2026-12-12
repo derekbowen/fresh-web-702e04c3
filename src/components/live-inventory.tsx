@@ -1,6 +1,7 @@
 import type { LiveListing } from "@/lib/live-inventory";
 import type { CityInventory, InventoryListing } from "@/server/city-inventory.functions";
 import { formatSyncDate } from "@/lib/city-intent";
+import { listingPath } from "@/lib/listing-path";
 
 /**
  * Server-rendered listing cards. The markup is present in the initial HTML —
@@ -50,7 +51,7 @@ function PoolCard({ l, eager }: { l: CardListing; eager: boolean }) {
   const where = [l.city, l.stateCode].filter(Boolean).join(", ");
   return (
     <a
-      href={`/l/${l.slug}/${l.id}`}
+      href={listingPath(l.slug, l.id)}
       className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
     >
       {l.img ? (

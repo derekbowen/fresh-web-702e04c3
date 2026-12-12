@@ -1,0 +1,6 @@
+# PRNM inventory sync — updates public.inventory_listings from the configured marketplace
+# (INVENTORY_PROVIDER in /home/ubuntu/fresh-web/.env). Full read every three hours at :40, incremental
+# read at :10 every hour in between. flock -n: a tick that finds the previous run still going exits (the
+# engine's own database lease also refuses a second run). Separate from prnm-listing-sync (synced_listings).
+40 */3 * * * /usr/bin/flock -n /home/ubuntu/locks/prnm-inventory-sync.lock /home/ubuntu/bin/prnm-inventory-sync.sh full >> /home/ubuntu/logs/inventory-sync.log 2>&1
+10 1,2,4,5,7,8,10,11,13,14,16,17,19,20,22,23 * * * /usr/bin/flock -n /home/ubuntu/locks/prnm-inventory-sync.lock /home/ubuntu/bin/prnm-inventory-sync.sh incremental >> /home/ubuntu/logs/inventory-sync.log 2>&1

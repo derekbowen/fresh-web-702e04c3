@@ -8,6 +8,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { readOrFailRequest } from "@/server/request-unavailable.server";
+import { fromInventory, listingPath } from "@/lib/inventory-read-source";
 
 export interface DirectoryLink {
   href: string;
@@ -170,8 +171,7 @@ export const getAllLocations = createServerFn({ method: "GET" }).handler(
     {
       // Fails closed too: its error used to be ignored, dropping the group.
       const data = await readOrFailRequest("all-locations synced_listings", (signal) =>
-        supabaseAdmin
-          .from("synced_listings")
+        fromInventory(supabaseAdmin)
           .select("slug, sharetribe_id, title, city, state_code")
           .eq("state", "published")
           .eq("is_deleted", false)
@@ -183,7 +183,7 @@ export const getAllLocations = createServerFn({ method: "GET" }).handler(
         const links = data
           .filter((l) => l.slug && l.sharetribe_id)
           .map((l) => ({
-            href: `/l/${l.slug}/${l.sharetribe_id}`,
+            href: listingPath(l.slug, l.sharetribe_id),
             label: l.title,
             sub: [l.city, l.state_code].filter(Boolean).join(", ") || null,
           }));

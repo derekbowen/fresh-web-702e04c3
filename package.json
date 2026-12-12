@@ -32,6 +32,8 @@
     "lifecycle:build": "node ops/host-lifecycle/build.mjs",
     "lifecycle:test": "npm run lifecycle:build && node --test ops/host-lifecycle/dist/test/",
     "lifecycle": "node --env-file=.env ops/host-lifecycle/dist/run.mjs",
+    "inventory:build": "node ops/inventory/build.mjs",
+    "inventory:sync": "node --env-file=.env ops/inventory/dist/run.mjs",
     "check:homepage-shape": "node scripts/check-homepage-shape.mjs",
     "check:insurance-claims": "node scripts/check-insurance-claims.mjs",
     "check:amenity-and-price-truth": "node scripts/check-amenity-and-price-truth.mjs",

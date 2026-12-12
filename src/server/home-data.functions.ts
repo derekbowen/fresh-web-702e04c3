@@ -32,6 +32,7 @@ import {
   classifyAcademyHealth,
   type AcademyHealth,
 } from "@/lib/academy-config";
+import { fromInventory } from "@/lib/inventory-read-source";
 
 export type HomeCity = {
   slug: string;
@@ -436,8 +437,7 @@ async function cityCardInventory(
   const latMin = Math.min(aLat, bLat), latMax = Math.max(aLat, bLat);
   const lngMin = Math.min(aLng, bLng), lngMax = Math.max(aLng, bLng);
   try {
-    const { data, count, error } = await supabaseAdmin
-      .from("synced_listings")
+    const { data, count, error } = await fromInventory(supabaseAdmin)
       .select("primary_image_url", { count: "exact" })
       .eq("state", "published")
       .eq("is_deleted", false)

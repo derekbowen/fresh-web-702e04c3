@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { z } from "zod";
+import { fromInventory } from "@/lib/inventory-read-source";
 
 async function assertAdmin(userId: string) {
   const { data } = await supabaseAdmin
@@ -290,17 +291,17 @@ async function tool_query_listings(): Promise<ToolResult> {
   const [counts, recent, quality, byState] = await Promise.all([
     safe(async () => {
       const [{ count: total }, { count: pub }] = await Promise.all([
-        sb.from("synced_listings").select("*", { count: "exact", head: true }).eq("is_deleted", false),
-        sb.from("synced_listings").select("*", { count: "exact", head: true }).eq("is_deleted", false).eq("state", "published"),
+        fromInventory(sb).select("*", { count: "exact", head: true }).eq("is_deleted", false),
+        fromInventory(sb).select("*", { count: "exact", head: true }).eq("is_deleted", false).eq("state", "published"),
       ]);
       return { total: total ?? 0, published: pub ?? 0 };
     }, { total: 0, published: 0 }),
     safe(async () => {
-      const { count } = await sb.from("synced_listings").select("*", { count: "exact", head: true }).eq("is_deleted", false).gte("st_created_at", month);
+      const { count } = await fromInventory(sb).select("*", { count: "exact", head: true }).eq("is_deleted", false).gte("st_created_at", month);
       return count ?? 0;
     }, 0),
     safe(async () => {
-      const { data } = await sb.from("synced_listings").select("title, image_urls, description, capacity, city, state_code, slug").eq("is_deleted", false).eq("state", "published").limit(2000);
+      const { data } = await fromInventory(sb).select("title, image_urls, description, capacity, city, state_code, slug").eq("is_deleted", false).eq("state", "published").limit(2000);
       const rows = data || [];
       const noPhotos = rows.filter((r: any) => !r.image_urls || r.image_urls.length === 0).length;
       const fewPhotos = rows.filter((r: any) => r.image_urls && r.image_urls.length > 0 && r.image_urls.length < 4).length;
@@ -310,7 +311,7 @@ async function tool_query_listings(): Promise<ToolResult> {
       return { noPhotos, fewPhotos, noDesc, lowCapacity: lowCap, samples };
     }, { noPhotos: 0, fewPhotos: 0, noDesc: 0, lowCapacity: 0, samples: [] }),
     safe(async () => {
-      const { data } = await sb.from("synced_listings").select("state_code").eq("is_deleted", false).eq("state", "published").limit(5000);
+      const { data } = await fromInventory(sb).select("state_code").eq("is_deleted", false).eq("state", "published").limit(5000);
       const counts: Record<string, number> = {};
       (data || []).forEach((r: any) => { const k = r.state_code || "?"; counts[k] = (counts[k] || 0) + 1; });
       return Object.entries(counts).sort((a, b) => (b[1] as number) - (a[1] as number)).slice(0, 10);
@@ -391,7 +392,7 @@ async function tool_query_pages(issue: string, template_type?: string, limit = 1
 async function tool_query_revenue_proxies(): Promise<ToolResult> {
   const [inventory, byState, topPriced, supplyDemand] = await Promise.all([
     safe(async () => {
-      const { data } = await sb.from("synced_listings").select("price_amount, price_currency").eq("is_deleted", false).eq("state", "published").limit(5000);
+      const { data } = await fromInventory(sb).select("price_amount, price_currency").eq("is_deleted", false).eq("state", "published").limit(5000);
       const rows = (data || []).filter((r: any) => typeof r.price_amount === "number" && r.price_amount > 0);
       const total = rows.reduce((a: number, r: any) => a + (r.price_amount || 0), 0);
       const avg = rows.length ? Math.round(total / rows.length) : 0;
@@ -401,7 +402,7 @@ async function tool_query_revenue_proxies(): Promise<ToolResult> {
       return { listingsWithPrice: rows.length, totalInventoryValue: Math.round(total / 100), avgHourlyPrice: Math.round(avg / 100), medianHourlyPrice: Math.round(median / 100), currency: rows[0]?.price_currency || "USD" };
     }, { listingsWithPrice: 0, totalInventoryValue: 0, avgHourlyPrice: 0, medianHourlyPrice: 0, currency: "USD" }),
     safe(async () => {
-      const { data } = await sb.from("synced_listings").select("state_code, price_amount").eq("is_deleted", false).eq("state", "published").limit(5000);
+      const { data } = await fromInventory(sb).select("state_code, price_amount").eq("is_deleted", false).eq("state", "published").limit(5000);
       const agg: Record<string, { sum: number; n: number }> = {};
       (data || []).forEach((r: any) => {
         if (!r.state_code || !r.price_amount) return;
@@ -411,7 +412,7 @@ async function tool_query_revenue_proxies(): Promise<ToolResult> {
       return Object.entries(agg).map(([s, v]) => ({ state: s, listings: v.n, avgHourly: Math.round(v.sum / v.n / 100) })).sort((a, b) => b.listings - a.listings).slice(0, 10);
     }, []),
     safe(async () => {
-      const { data } = await sb.from("synced_listings").select("title, city, state_code, price_amount, slug").eq("is_deleted", false).eq("state", "published").not("price_amount", "is", null).order("price_amount", { ascending: false }).limit(8);
+      const { data } = await fromInventory(sb).select("title, city, state_code, price_amount, slug").eq("is_deleted", false).eq("state", "published").not("price_amount", "is", null).order("price_amount", { ascending: false }).limit(8);
       return (data || []).map((r: any) => ({ title: r.title, city: r.city, state: r.state_code, hourly: Math.round((r.price_amount || 0) / 100), slug: r.slug }));
     }, []),
     safe(async () => {
@@ -419,7 +420,7 @@ async function tool_query_revenue_proxies(): Promise<ToolResult> {
       const [{ data: hl }, { data: il }, { data: sl }] = await Promise.all([
         sb.from("host_leads").select("city, region").not("city", "is", null).limit(2000),
         sb.from("ig_leads").select("query, snippet").limit(1000),
-        sb.from("synced_listings").select("city, state_code").eq("is_deleted", false).eq("state", "published").limit(5000),
+        fromInventory(sb).select("city, state_code").eq("is_deleted", false).eq("state", "published").limit(5000),
       ]);
       const supply: Record<string, number> = {};
       (sl || []).forEach((r: any) => { const k = `${(r.city || "").toLowerCase()}|${r.state_code || ""}`; supply[k] = (supply[k] || 0) + 1; });

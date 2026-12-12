@@ -2,7 +2,9 @@
  * ONE reusable inventory query for every pSEO city page.
  *
  * Source of truth is `synced_listings` — the normalized mirror written by
- * `listing-sync.server.ts`. Nothing here talks to Sharetribe at request time.
+ * `listing-sync.server.ts` — or, with INVENTORY_READ_SOURCE=inventory, the sync
+ * engine's view of the same shape (src/lib/inventory-read-source.ts).
+ * Nothing here talks to a marketplace at request time.
  *
  * Matching order (deterministic, no loose substring matching):
  *   1. exact normalized city_slug + state_code
@@ -19,6 +21,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { allInCents } from "@/lib/pricing";
 import { poolAmenityLabels } from "@/lib/amenity-claims";
 import { CITY_SEARCH_RADIUS_MI } from "@/lib/search-links";
+import { fromInventory } from "@/lib/inventory-read-source";
 
 export type InventoryListing = {
   id: string;
@@ -207,7 +210,7 @@ export async function loadCityInventory(input: {
   // counted once.
   let exactRows: any[] = [];
   if (cityKey && st) {
-    const { data, error } = await eligible(sb.from("synced_listings").select(SELECT_COLS))
+    const { data, error } = await eligible(fromInventory(sb).select(SELECT_COLS))
       .eq("city_slug", cityKey)
       .eq("state_code", st)
       .limit(READ_CAP);
@@ -253,7 +256,7 @@ export async function loadCityInventory(input: {
   const dLat = NEARBY_RADIUS_MI / 69;
   const cos = Math.cos(toRad(lat));
   const dLng = NEARBY_RADIUS_MI / (69 * (Math.abs(cos) < 0.01 ? 0.01 : Math.abs(cos)));
-  const { data: box, error: boxError } = await eligible(sb.from("synced_listings").select(SELECT_COLS))
+  const { data: box, error: boxError } = await eligible(fromInventory(sb).select(SELECT_COLS))
     .gte("latitude", lat - dLat)
     .lte("latitude", lat + dLat)
     .gte("longitude", lng - dLng)
