@@ -22,7 +22,6 @@
 import { CUSTOMER_BOOKING_FEE_PCT } from "@/lib/pricing";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { corroboratedAdvantages } from "@/lib/amenity-claims";
-import { fromInventory, listingPath } from "@/lib/inventory-read-source";
 
 const MARKETPLACE_API_BASE = "https://flex-api.sharetribe.com";
 const INTEGRATION_API_BASE = "https://flex-integ-api.sharetribe.com";
@@ -571,7 +570,8 @@ async function searchSyncedListings(opts: SearchOptions): Promise<{
     const perPage = opts.perPage ?? 24;
     const from = (page - 1) * perPage;
     const to = from + perPage - 1;
-    let query = fromInventory(supabaseAdmin)
+    let query = supabaseAdmin
+      .from("synced_listings")
       .select("sharetribe_id, slug, title, description, price_amount, price_currency, city, state_code, primary_image_url, latitude, longitude", { count: "exact" })
       .eq("state", "published")
       .eq("is_deleted", false);
@@ -606,7 +606,7 @@ async function searchSyncedListings(opts: SearchOptions): Promise<{
         city: row.city ?? null,
         state: row.state_code ?? null,
         imageUrl: row.primary_image_url ?? null,
-        url: listingPath(row.slug, row.sharetribe_id),
+        url: `/l/${row.slug}/${row.sharetribe_id}`,
         geolocation: row.latitude && row.longitude
           ? { lat: Number(row.latitude), lng: Number(row.longitude) }
           : null,

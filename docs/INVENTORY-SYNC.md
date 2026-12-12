@@ -23,8 +23,9 @@ To move production from one marketplace to the other, follow [INVENTORY-SWITCH-R
 | Which table public pages read | `src/lib/inventory-read-source.ts` (`INVENTORY_READ_SOURCE`) |
 | Hook: one run | `GET/POST /api/public/hooks/inventory-sync?mode=full\|incremental&dryRun=1&allowDropTo=N` |
 | Hook: health | `GET /api/public/hooks/inventory-status` (200 healthy, 503 stale or failing) |
-| Command-line run (cron on a server or CI; large inventories) | `node scripts/inventory-sync.mjs` |
-| Schedule, comparison queries | `ops/inventory/schedule.sql`, `ops/inventory/compare.sql` |
+| Command-line run | `scripts/inventory-sync.mjs`; bundled for Node 20 by `npm run inventory:build` into `ops/inventory/dist/run.mjs` |
+| Schedule on EAST (cron, flock, stop file) | `ops/inventory/east/prnm-inventory-sync.sh`, `prnm-inventory-sync.cron` |
+| Comparison queries before a switch | `ops/inventory/compare.sql` |
 | Tests, benchmark | `tests/inventory-*.test.mjs`, `scripts/inventory-perf.mjs` |
 
 ## How a run works
@@ -72,6 +73,11 @@ A failed run of any kind leaves the last good snapshot exactly as it was.
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | command-line runner only | |
 | `SHARETRIBE_INTEG_CLIENT_ID`, `_SECRET` | Sharetribe provider (already set for the app) | |
 
+The sync job reads these from EAST's `.env` directly (`node --env-file`), so changing one takes effect at the
+next tick with no restart. `INVENTORY_READ_SOURCE` is read by the app itself, whose environment on EAST is
+pm2's: after changing it in `.env`, `pm2 restart fresh-web --update-env && pm2 save` (the procedure
+`docs/HOST_LIFECYCLE.md` uses for its settings).
+
 The database row `inventory_settings.public_provider` (`sharetribe` | `sunoblack`) decides whose rows the view
 shows. Flipping it is instant and reversible.
 
@@ -88,17 +94,29 @@ Only the service role can read or write the inventory tables (RLS on, grants rev
 
 ## Where to run it
 
-- **The hook** (Cloudflare Worker via Lovable, scheduled by `ops/inventory/schedule.sql`): fine for today's
-  inventory, hundreds to low thousands of listings.
-- **The command-line runner** for large inventories: a full Sunoblack read is one feed request per 15
-  listings, so 100,000 listings is about 6,700 requests (~100 minutes at the ~0.9 s per page measured on the test
-  marketplace), longer than a web request may run. Run it from cron on a server or a CI schedule:
+Production fresh-web runs on EAST (Node 20 under pm2, `docs/INFRASTRUCTURE.md`), and scheduled jobs there are
+crontab entries of user `ubuntu`, not pg_cron calls to public hooks (those were retired in
+`supabase/migrations/20260917000000_…`). The inventory sync follows `prnm-listing-sync`:
 
-  ```sh
-  SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… INVENTORY_PROVIDER=sunoblack \
-  SUNOBLACK_FEED_URL=https://www.poolrentalnearme.com/feeds/v1/inventory.json \
-  INVENTORY_SYNC_ENABLED=1 node scripts/inventory-sync.mjs --mode=incremental
-  ```
+```sh
+npm run inventory:build                                     # after each deploy; dist/ is not committed
+node --env-file=.env ops/inventory/dist/run.mjs --mode=full --dry-run    # one run by hand
+install -m 0750 -o ubuntu -g ubuntu ops/inventory/east/prnm-inventory-sync.sh /home/ubuntu/bin/
+sudo -u ubuntu bash -c '(crontab -l 2>/dev/null; cat ops/inventory/east/prnm-inventory-sync.cron) | crontab -'
+```
+
+Stop: `touch /home/ubuntu/locks/INVENTORY_SYNC_STOP`. Remove:
+`sudo -u ubuntu crontab -l | grep -v prnm-inventory-sync | sudo -u ubuntu crontab -`. Log:
+`/home/ubuntu/logs/inventory-sync.log`, one line per run with the run record.
+
+The runner has no time limit, so it also suits large inventories: a full Sunoblack read is one feed request per
+15 listings, so 100,000 listings is about 6,700 requests (~100 minutes at the ~0.9 s per page measured on the
+test marketplace). The hook (`/api/public/hooks/inventory-sync`) runs the same engine inside the app; use it
+for a one-off run, not on a schedule.
+
+Tested on Node 20.20.2 with the bundle, against Postgres 16 with the migration behind PostgREST and the live
+test feed: an unconfirmed drop from 99,500 to 56 refused (`reduction`), the confirmed run (56 inserted, 99,500
+deactivated), an incremental run (no change), a held lock (exit 2, logged as `skip`), the stop file, a dry run.
 
 ## Measured
 

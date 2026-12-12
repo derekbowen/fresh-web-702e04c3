@@ -3,7 +3,8 @@
 // read of 100,000 Sunoblack listings is ~6,700 feed requests, far longer than a web request may run), and for
 // shadow runs and dry runs during the migration (docs/INVENTORY-SWITCH-RUNBOOK.md).
 //
-//   node scripts/inventory-sync.mjs [--mode=full|incremental] [--dry-run] [--allow-drop-to=N] [--quiet]
+//   node scripts/inventory-sync.mjs [--mode=full|incremental] [--dry-run] [--allow-drop-to=N] [--quiet]   (Node 22.18+)
+//   npm run inventory:build && node --env-file=.env ops/inventory/dist/run.mjs [same options]   (Node 20; EAST)
 //
 // Environment (the same variables as the app; src/server/inventory/settings.ts):
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY      the database to write (its inventory_* tables only)
@@ -40,6 +41,14 @@ const args = Object.fromEntries(
 const env = process.env;
 const quiet = args.quiet === "1";
 
+// The runner never opens a realtime channel, but supabase-js >= 2.108 resolves a WebSocket constructor when the
+// client is built and throws on Node 20 (EAST; no native WebSocket). Same workaround as ops/host-lifecycle/src/db.ts.
+class NoRealtimeTransport {
+  constructor() {
+    throw new Error("inventory-sync does not use Supabase realtime");
+  }
+}
+
 function need(name) {
   const v = env[name]?.trim();
   if (!v) {
@@ -64,6 +73,7 @@ try {
         });
   const db = createClient(need("SUPABASE_URL"), need("SUPABASE_SERVICE_ROLE_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
+    realtime: { transport: NoRealtimeTransport },
   });
   const defaults = syncDefaults(env, {
     nonPublicIds: NON_PUBLIC_LISTING_IDS,
