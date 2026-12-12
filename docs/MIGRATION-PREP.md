@@ -125,8 +125,9 @@ switch"). The rules that touch this app:
 - `/l/*` goes to the new site. This app's own `/l/$slug/$id` route fetches the listing from Sharetribe on every
   request. Once Sharetribe is off it answers 404, and its Sharetribe calls have no timeout (an EAST patch, see
   the inventory branch's `ops/inventory/east/PATCH-sharetribe-server.md`). It must never receive `/l/*`.
-- `/sitemap-listings.xml` lists the old `/l/{slug}/{uuid}` addresses, which the new platform redirects. Once
-  the inventory read source is switched (inventory branch), it lists the new `/l/{id}` addresses.
+- `/sitemap-listings.xml` lists the old `/l/{slug}/{uuid}` addresses, which the new platform redirects. PR #10,
+  shipped at the switch, retires it with a 410 and drops it from the sitemap index; the new site's
+  `/sitemap-marketplace.xml` lists the listings from then on.
 
 ### Legacy listing redirects
 
