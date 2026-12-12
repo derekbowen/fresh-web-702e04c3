@@ -147,7 +147,7 @@ The provider is still Sharetribe, so the cards show the same pools from a freshe
 - `npm run guardrail` is green;
 - the status hook shows `"readSource":"inventory"` and `"publicProvider":"sharetribe"`;
 - `/p/pool-rentals-texas` has no configuration-listing card;
-- `/sitemap-listings.xml` has about as many `<loc>` lines as before;
+- `/sitemap-listings.xml` has about as many `<loc>` lines as before (it lives until PR #10 ships at step 7);
 - a city page with pools still shows them, and a city without any shows the nearby section labelled as
   nearby.
 
@@ -193,7 +193,8 @@ Same day as the front door sends `/l/*` and the marketplace sitemaps to the new 
 **Check:**
 - `npm run guardrail` is green;
 - the status hook answers 200 with `"provider":"sunoblack"` and `"publicProvider":"sunoblack"`;
-- a sample of `/l/{id}` addresses from `/sitemap-listings.xml` answers 200 on the new site;
+- a sample of `/l/{id}` addresses from the new site's `/sitemap-marketplace.xml` answers 200. PR #10, shipped
+  at the switch, retires `/sitemap-listings.xml` with a 410 and drops it from the sitemap index;
 - both forms of the two protected bare addresses (`/l/686746c5-a106-4282-87a4-bd5060a1941d`,
   `/l/68432dcd-183e-4a7c-808c-d30e84706f25`) answer 301 to the right pool;
 - the home page, a state hub and two city pages show cards that open.
