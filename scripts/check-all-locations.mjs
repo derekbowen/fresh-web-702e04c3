@@ -12,12 +12,21 @@
  *   BASE_URL          default https://www.poolrentalnearme.com (production, served by EAST)
  *   SAMPLE_PER_GROUP  number of links per group to live-check (default 10)
  *   TIMEOUT_MS        per-request timeout (default 15000)
+ *   CONCURRENCY       live checks at a time (default 3)
+ *   GAP_MS            least time between two requests (default 250)
+ *
+ * A 429 pauses every request and is retried (scripts/lib/polite-fetch.mjs). A link
+ * still rate limited after that is listed as not checked, not as broken; the run
+ * fails if more than 10% (at least 3) stay unchecked.
  */
+
+import { createPoliteFetch, uncheckedLimit } from "./lib/polite-fetch.mjs";
 
 const BASE = (process.env.BASE_URL || "https://www.poolrentalnearme.com").replace(/\/$/, "");
 const SAMPLE = Number(process.env.SAMPLE_PER_GROUP || 10);
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 15000);
-const CONCURRENCY = Math.max(1, Number(process.env.CONCURRENCY || 6));
+const CONCURRENCY = Math.max(1, Number(process.env.CONCURRENCY || 3));
+const GAP_MS = Number(process.env.GAP_MS || 250);
 // At most CONCURRENCY requests at a time: the checks run against production (www.poolrentalnearme.com).
 async function mapLimit(items, limit, fn) {
   let next = 0;
@@ -55,15 +64,7 @@ const isAllowed = (p) =>
 const isForbidden = (p) =>
   FORBIDDEN_PREFIXES.some((x) => p === x || p.startsWith(x + "/") || p === x.replace(/\/$/, ""));
 
-async function fetchWithTimeout(url, init = {}) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  try {
-    return await fetch(url, { ...init, signal: ctl.signal, redirect: "manual" });
-  } finally {
-    clearTimeout(t);
-  }
-}
+const fetchWithTimeout = createPoliteFetch({ timeoutMs: TIMEOUT_MS, gapMs: GAP_MS });
 
 function extractHrefs(html) {
   const out = new Set();
@@ -135,15 +136,18 @@ for (const [, list] of buckets) {
 console.log(`Live-checking ${sampled.length} sampled links...`);
 
 const broken = [];
+const unchecked = [];
 await mapLimit(sampled, CONCURRENCY, async (p) => {
     try {
       const r = await fetchWithTimeout(BASE + p, { method: "GET", headers: { "user-agent": "all-locations-check" } });
       if (r.status === 200) return;
+      if (r.status === 429) { unchecked.push(p); return; }
       if ((r.status === 301 || r.status === 308) && r.headers.get("location")) {
         const loc = r.headers.get("location");
         const t = loc.startsWith("http") ? loc : BASE + (loc.startsWith("/") ? loc : "/" + loc);
         const r2 = await fetchWithTimeout(t);
         if (r2.status === 200) return;
+        if (r2.status === 429) { unchecked.push(p); return; }
         broken.push({ path: p, status: `${r.status}->${r2.status}`, loc });
         return;
       }
@@ -153,6 +157,14 @@ await mapLimit(sampled, CONCURRENCY, async (p) => {
     }
 });
 if (broken.length) failures.push({ kind: "live-404", paths: broken });
+if (unchecked.length) {
+  console.log(`::warning::${unchecked.length} link(s) not checked, production kept answering 429`);
+  for (const u of unchecked.slice(0, 50)) console.log("   ? " + u);
+  if (unchecked.length > uncheckedLimit(sampled.length))
+    failures.push({ kind: "too-many-unchecked", paths: unchecked });
+}
+const { requests, rateLimited } = fetchWithTimeout.stats;
+console.log(`${requests} requests, ${rateLimited} answered 429`);
 
 if (failures.length) {
   console.error("\n✗ /p/all-locations link audit FAILED");
@@ -166,4 +178,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log(`\n✓ all-locations link audit OK (${paths.length} links, ${sampled.length} live-checked)`);
+console.log(`\n✓ all-locations link audit OK (${paths.length} links, ${sampled.length - unchecked.length} of ${sampled.length} sampled live-checked)`);

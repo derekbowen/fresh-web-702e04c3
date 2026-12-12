@@ -15,8 +15,17 @@ every run since 2026-11-15, whatever the code did, and the scheduled runs on `ma
 - They now check production, `https://www.poolrentalnearme.com`, the site EAST serves. Pull requests are checked
   against production too: serving a PR's own build in CI would need the service-role key, because the city
   pages read the database with it.
-- At most 6 requests at a time, because it is production. The two audits used to send every sampled request
-  at once.
+- Gentle with production (`scripts/lib/polite-fetch.mjs`):
+  - at most 3 requests at a time, at least 250 ms apart (the two audits used to send every sampled request at
+    once);
+  - one run per branch: a new push cancels the run before it;
+  - a 429 (rate limited) pauses every request, then retries: Retry-After when given, else 5 s doubling to 60 s,
+    up to 4 times. A link still rate limited after that is listed as not checked, not as broken. The run fails
+    if more than 10% (at least 3) stay unchecked.
+
+  The first CI run at 6 at a time, with two pushes a minute apart, got 429 on 56 of 120 pages. Against a local
+  limiter that behaves like production's, the old script reports 71 of 81 pages broken. The new one passes, and
+  still fails on a real 404.
 - Two checker bugs surfaced once the checks reached a real site, and are fixed:
   - Any `*.poolrentalnearme.com` host was taken as this site. So `https://go.poolrentalnearme.com/app`, a
     working link on the Swimply comparison page, was checked as `www…/app` and reported as a 404. Only `www`
@@ -25,8 +34,10 @@ every run since 2026-11-15, whatever the code did, and the scheduled runs on `ma
 - `/wizard/`, the marketplace's listing wizard, is a known route. nginx serves it from WEST today, and the new
   site after the switch.
 
-Checked against production on 2026-12-12: internal links 120 of 120 OK; the key page audit (`/p/how-it-works`,
-`/p/hosting`, `/p/swimply-alternative-vs-pool-rental-near-me`) OK; the all-locations audit (6,251 links) OK.
+Checked against production on 2026-12-12 with the workflow settings, one check after another: internal links
+120 of 120 OK; the key page audit (`/p/how-it-works`, `/p/hosting`,
+`/p/swimply-alternative-vs-pool-rental-near-me`) OK; the all-locations audit (6,251 links) OK. No 429 in any of
+them.
 
 ### 2. The breadcrumb JSON-LD check
 
