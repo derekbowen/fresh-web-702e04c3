@@ -18,6 +18,10 @@ import {
   blogPostExclusion,
   listingExclusion,
   NON_PUBLIC_LISTING_IDS,
+  NON_PUBLIC_LISTING_TITLE,
+  NON_PUBLIC_LISTING_TITLE_PATTERN,
+  isNonPublicListing,
+  withoutNonPublicListings,
   dedupeByLoc,
   pageParam,
   pageSlice,
@@ -852,4 +856,42 @@ test("loadContentGroupEntries: reviewed untyped academy rows are read through th
     ["slug", "id"],
     "stable order",
   );
+});
+
+test("isNonPublicListing: the configuration listing however a reader selected it", () => {
+  const id = NON_PUBLIC_LISTING_IDS[0];
+  assert.equal(isNonPublicListing({ sharetribe_id: id }), true);
+  assert.equal(isNonPublicListing({ id: id.toUpperCase() }), true);
+  assert.equal(isNonPublicListing({ title: "CONFIG LISTING - DO NOT DELETE" }), true);
+  assert.equal(isNonPublicListing({ slug: "config-listing-do-not-delete" }), true);
+  assert.equal(isNonPublicListing({ sharetribe_id: "68432dcd-183e-4a7c-808c-d30e84706f25", title: "KC North Private Event Pool", slug: "kc-north-private-event-pool" }), false);
+  assert.equal(isNonPublicListing({}), false);
+});
+
+test("NON_PUBLIC_LISTING_TITLE_PATTERN matches the same titles as NON_PUBLIC_LISTING_TITLE", () => {
+  const db = new RegExp(NON_PUBLIC_LISTING_TITLE_PATTERN, "i");
+  for (const title of [
+    "CONFIG LISTING - DO NOT DELETE",
+    "Configuration listing",
+    "do not delete this",
+    "Config listing for search",
+    "Sunny Oasis Pool",
+    "Desert Configured Retreat",
+    "Delete-free pool party",
+  ]) {
+    assert.equal(db.test(title), NON_PUBLIC_LISTING_TITLE.test(title), title);
+  }
+});
+
+test("withoutNonPublicListings: adds the id and title filters to a query", () => {
+  const calls = [];
+  const q = {
+    not(...a) { calls.push(["not", ...a]); return q; },
+    or(...a) { calls.push(["or", ...a]); return q; },
+  };
+  assert.equal(withoutNonPublicListings(q), q);
+  assert.deepEqual(calls, [
+    ["not", "sharetribe_id", "in", `(${NON_PUBLIC_LISTING_IDS.join(",")})`],
+    ["or", `title.is.null,title.not.imatch.${NON_PUBLIC_LISTING_TITLE_PATTERN}`],
+  ]);
 });

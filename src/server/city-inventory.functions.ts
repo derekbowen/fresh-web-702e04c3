@@ -14,6 +14,7 @@
  * returned first and are the ONLY ones labelled as being in the city.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { withoutNonPublicListings } from "@/lib/sitemap-rules";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { allInCents } from "@/lib/pricing";
@@ -128,10 +129,11 @@ const READ_CAP = 500;
 /**
  * Canonical eligibility for customer-facing inventory. Defined once so the
  * city pages, and anything added later, cannot drift apart.
- *   published · not deleted · has a usable image · has a linkable public URL
+ *   published · not deleted · has a usable image · has a linkable public URL ·
+ *   not a marketplace configuration listing (src/lib/sitemap-rules.ts)
  */
 function eligible(q: any) {
-  return q
+  return withoutNonPublicListings(q)
     .eq("state", "published")
     .eq("is_deleted", false)
     .not("primary_image_url", "is", null)

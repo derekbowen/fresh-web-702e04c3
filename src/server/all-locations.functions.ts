@@ -6,6 +6,7 @@
  * public SELECT grants.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { isNonPublicListing } from "@/lib/sitemap-rules";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { readOrFailRequest } from "@/server/request-unavailable.server";
 
@@ -181,7 +182,7 @@ export const getAllLocations = createServerFn({ method: "GET" }).handler(
       );
       if (data && data.length > 0) {
         const links = data
-          .filter((l) => l.slug && l.sharetribe_id)
+          .filter((l) => l.slug && l.sharetribe_id && !isNonPublicListing(l))
           .map((l) => ({
             href: `/l/${l.slug}/${l.sharetribe_id}`,
             label: l.title,

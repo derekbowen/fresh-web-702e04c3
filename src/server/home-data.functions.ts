@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
+import {
+  isNonPublicListing,
+  NON_PUBLIC_LISTING_IDS_FILTER,
+  NON_PUBLIC_LISTING_TITLE_FILTER,
+} from "@/lib/sitemap-rules";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   searchListings,
@@ -187,10 +192,12 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async (): P
     ]);
 
     // Strip listings missing a real image — they render as a blank "no image"
-    // card on the homepage and look like a broken/placeholder listing.
+    // card on the homepage and look like a broken/placeholder listing — and
+    // marketplace configuration listings, which are not for guests.
     const filteredFeatured = featuredResult.listings.filter(
-      (l) => typeof l.imageUrl === "string" && l.imageUrl.length > 0,
+      (l) => typeof l.imageUrl === "string" && l.imageUrl.length > 0 && !isNonPublicListing(l),
     );
+    const nearbyListings = nearbyResult.listings.filter((l) => !isNonPublicListing(l));
     const listingsResult = {
       ...featuredResult,
       listings: filteredFeatured.slice(0, 12),
@@ -223,8 +230,8 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async (): P
     }
 
     let nearestMiles: number | null = null;
-    if (visitorLat !== null && visitorLng !== null && nearbyResult.listings.length > 0) {
-      for (const l of nearbyResult.listings) {
+    if (visitorLat !== null && visitorLng !== null && nearbyListings.length > 0) {
+      for (const l of nearbyListings) {
         if (l.geolocation) {
           const d = haversineMiles(visitorLat, visitorLng, l.geolocation.lat, l.geolocation.lng);
           if (nearestMiles === null || d < nearestMiles) nearestMiles = d;
@@ -288,7 +295,9 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async (): P
       nearby: {
         city: visitorCity,
         region: visitorRegion,
-        count: origin ? nearbyResult.total : 0,
+        count: origin
+          ? Math.max(0, nearbyResult.total - (nearbyResult.listings.length - nearbyListings.length))
+          : 0,
         nearestMiles,
       },
       academyAvailable,
@@ -442,6 +451,8 @@ async function cityCardInventory(
       .eq("state", "published")
       .eq("is_deleted", false)
       .not("primary_image_url", "is", null)
+      .not("sharetribe_id", "in", NON_PUBLIC_LISTING_IDS_FILTER) // not a configuration listing
+      .or(NON_PUBLIC_LISTING_TITLE_FILTER)
       .gte("latitude", latMin)
       .lte("latitude", latMax)
       .gte("longitude", lngMin)

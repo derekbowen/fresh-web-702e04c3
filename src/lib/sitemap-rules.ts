@@ -292,6 +292,41 @@ export function listingExclusion(listing: {
   return null;
 }
 
+/**
+ * The same rule for a listing that is about to be shown: listing cards, city
+ * pages, state hubs, the home page's counts, /p/all-locations. Takes whatever
+ * the reader selected (id, title and slug are each optional).
+ */
+export function isNonPublicListing(listing: {
+  sharetribe_id?: string | null;
+  id?: string | null;
+  slug?: string | null;
+  title?: string | null;
+}): boolean {
+  const id = (listing.sharetribe_id ?? listing.id ?? "").toLowerCase();
+  if (id && NON_PUBLIC_LISTING_IDS.includes(id)) return true;
+  if (listing.title && NON_PUBLIC_LISTING_TITLE.test(listing.title)) return true;
+  if (listing.slug && /config-listing|do-not-delete/.test(listing.slug)) return true;
+  return false;
+}
+
+/** NON_PUBLIC_LISTING_TITLE as a database pattern (PostgREST `imatch`: POSIX, case-insensitive). */
+export const NON_PUBLIC_LISTING_TITLE_PATTERN = "config listing|configuration listing|do not delete";
+/** For `.not("sharetribe_id", "in", NON_PUBLIC_LISTING_IDS_FILTER)`. */
+export const NON_PUBLIC_LISTING_IDS_FILTER = `(${NON_PUBLIC_LISTING_IDS.join(",")})`;
+/** For `.or(NON_PUBLIC_LISTING_TITLE_FILTER)`: no configuration-style title; a row without a title is kept. */
+export const NON_PUBLIC_LISTING_TITLE_FILTER = `title.is.null,title.not.imatch.${NON_PUBLIC_LISTING_TITLE_PATTERN}`;
+
+/**
+ * The rule inside a query on synced_listings, for readers that count in the
+ * database: drops the known ids and configuration-style titles, keeps a row
+ * that has no title.
+ */
+export function withoutNonPublicListings<Q>(query: Q): Q {
+  const q = query as any;
+  return q.not("sharetribe_id", "in", NON_PUBLIC_LISTING_IDS_FILTER).or(NON_PUBLIC_LISTING_TITLE_FILTER) as Q;
+}
+
 /** Keep the first entry per <loc>: no URL twice inside one sitemap. */
 export function dedupeByLoc<T extends { loc: string }>(entries: T[]): T[] {
   const seen = new Set<string>();
