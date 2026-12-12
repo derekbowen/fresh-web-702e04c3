@@ -39,7 +39,7 @@ export function stripeUrl(origin: string): string {
 }
 
 export function wizardUrl(origin: string): string {
-  return `${origin}/wizard/`;
+  return `${origin}/sell`;
 }
 
 export function unsubscribeUrl(origin: string, token: string): string {

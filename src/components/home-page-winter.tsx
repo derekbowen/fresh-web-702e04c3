@@ -544,7 +544,7 @@ function HostBand() {
             </ul>
             <div className="mt-7">
               <a
-                href="/wizard/"
+                href="/sell"
                 aria-label="List your pool — keep 100%, zero host fees"
                 className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-8 text-base font-bold text-[#0B4A6F] shadow-xl transition-transform hover:scale-[1.03]"
               >

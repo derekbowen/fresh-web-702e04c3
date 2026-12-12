@@ -102,7 +102,7 @@ function SidebarCTA({ stateName }: { stateName?: string | null }) {
           Free to list. 0% host fees.
         </p>
         <a
-          href="/wizard/"
+          href="/sell"
           className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow transition-transform hover:scale-[1.02]"
         >
           List your pool →
@@ -357,7 +357,7 @@ export function AdvocacyTemplate({ page }: { page: ContentPage }) {
                 </p>
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                   <a
-                    href="/wizard/"
+                    href="/sell"
                     className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105"
                   >
                     List your pool →

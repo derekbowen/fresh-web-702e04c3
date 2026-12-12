@@ -107,7 +107,7 @@ export const COUNTRY_LAUNCH: Record<CountryCode, CountryLaunchCountry> = {
 /** Marketplace URLs. Always absolute: /wizard/, /s and /signup exist only on
  *  the .com origin, and these pages are served on the ccTLDs too. */
 export const COUNTRY_LAUNCH_URLS = {
-  wizard: "https://www.poolrentalnearme.com/wizard/",
+  wizard: "https://www.poolrentalnearme.com/sell",
   signup: "https://www.poolrentalnearme.com/signup",
   hosting: "/p/hosting",
 } as const;

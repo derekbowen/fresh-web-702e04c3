@@ -1361,7 +1361,6 @@ const SITEMAPS = [
   { path: "/sitemap-static.xml" },
   { path: "/sitemap-pages-comparisons.xml" },
   { path: "/sitemap-pages-blog.xml" },
-  { path: "/sitemap-listings.xml" },
   // The canonical (bare) country host: the only one whose list reads the
   // database (www.<ccTLD> answers an empty urlset without a read).
   { path: "/sitemap-country.xml", host: "poolrentalnearme.co.uk" },
@@ -1470,14 +1469,16 @@ async function failurePhase(mode, { cold = false } = {}) {
     );
   }
 
-  // Retired: 410 whatever the database does (it reads nothing).
-  const dir = await get("/sitemap-directory.xml");
-  check(
-    phase,
-    "/sitemap-directory.xml -> 410 Gone, no <loc>",
-    dir.status === 410 && countLocs(dir.body) === 0,
-    `${describe(dir)}, ${countLocs(dir.body)} <loc>`,
-  );
+  // Retired: 410 whatever the database does (they read nothing).
+  for (const path of ["/sitemap-directory.xml", "/sitemap-listings.xml"]) {
+    const gone = await get(path);
+    check(
+      phase,
+      `${path} -> 410 Gone, no <loc>`,
+      gone.status === 410 && countLocs(gone.body) === 0,
+      `${describe(gone)}, ${countLocs(gone.body)} <loc>`,
+    );
+  }
 
   // The index is memoised in-process once built, so only a cold process must
   // answer 503; a warm one may keep serving the last complete index.
@@ -1878,6 +1879,7 @@ async function sitemapIntegrity(phase, index) {
     "/p/fixture-redirect-row": "redirect row",
     "/p/giggster-vs-pool-rental-near-me-in-fixture-city-0002": "redirected comparison page",
     "/l/config-listing-do-not-delete/6768ea36-b435-40df-b331-43be74aa882f": "configuration listing",
+    "/l/fixture-listing/00000000-0000-4000-8000-0000000000c1": "listing: the new marketplace lists it in /sitemap-marketplace.xml",
     // Country pages: canonical on their ccTLD, listed only by its sitemap-country.xml.
     "/p/rent-out-your-pool-uk": "country_launch page (canonical on poolrentalnearme.co.uk)",
     "/p/pool-rental-london": "country page (canonical on poolrentalnearme.co.uk)",
@@ -1898,7 +1900,6 @@ async function sitemapIntegrity(phase, index) {
     "/p/elearning-academy-fixture-course": "/sitemap-pages-academy.xml",
     "/p/fixture-blog-post": "/sitemap-pages-blog.xml",
     "/p/fixture-blog-behind-redirect": "/sitemap-pages-blog.xml",
-    "/l/fixture-listing/00000000-0000-4000-8000-0000000000c1": "/sitemap-listings.xml",
     // Its ccTLD override is ignored (wrong host for a US page): a www page again.
     "/p/fixture-us-wrong-override": "/sitemap-pages-articles.xml",
     // Its override names a UK page: ignored, still a www page.
@@ -2424,8 +2425,8 @@ async function intentChecks(phase) {
   const common = (label, r) => {
     check(
       phase,
-      `${label}: host CTAs go straight to /wizard/ (no 302 draft URL)`,
-      !has(r, "/l/draft/") && has(r, 'href="/wizard/"'),
+      `${label}: host CTAs go straight to /sell (no 302 draft URL)`,
+      !has(r, "/l/draft/") && has(r, 'href="/sell"'),
     );
     check(phase, `${label}: og:title equals <title>`, ogTitleOf(r.body) === titleOf(r.body), ogTitleOf(r.body));
     check(phase, `${label}: exactly one BreadcrumbList`, breadcrumbLists(r.body) === 1, String(breadcrumbLists(r.body)));
@@ -2461,7 +2462,7 @@ async function intentChecks(phase) {
   check(
     phase,
     "HOST Tempe: primary CTA is listing a pool, no renter CTA",
-    /<a[^>]*href="\/wizard\/"[^>]*data-primary-cta="host"/.test(hostT.body) && !has(hostT, 'data-primary-cta="renter"'),
+    /<a[^>]*href="\/sell"[^>]*data-primary-cta="host"/.test(hostT.body) && !has(hostT, 'data-primary-cta="renter"'),
   );
   check(
     phase,
@@ -2782,7 +2783,7 @@ async function handoffChecks(phase) {
       hrefs.join(" ") || "no /s link",
     );
   }
-  // ── host CTAs: /wizard/ directly on every rendered fixture page ──────────
+  // ── host CTAs: /sell directly on every rendered fixture page ────────────
   const templatePages = ["/p/host-advocacy-ohio", "/p/fixture-pool-maintenance", "/p/fixture-generic-hero"];
   const rendered = [
     ...Object.values(PAGES),
@@ -2807,8 +2808,8 @@ async function handoffChecks(phase) {
     if (templatePages.includes(path) || path === PAGES.stateHub)
       check(
         phase,
-        `${path}: renders its host CTA as href="/wizard/"`,
-        r.status === 200 && r.body.includes('href="/wizard/"'),
+        `${path}: renders its host CTA as href="/sell"`,
+        r.status === 200 && r.body.includes('href="/sell"'),
         describe(r),
       );
   }
@@ -2818,7 +2819,7 @@ async function handoffChecks(phase) {
     drafts.length === 0,
     drafts.join(" "),
   );
-  // ── WebSite SearchAction: the parameter WEST's search honours ────────────
+  // ── WebSite SearchAction: the parameter the new marketplace's search honours
   const live = await get(PAGES.live);
   const websites = [...live.body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .map((m) => {
@@ -2832,8 +2833,8 @@ async function handoffChecks(phase) {
   const templates = websites.map((w) => w.potentialAction?.target?.urlTemplate ?? "");
   check(
     phase,
-    "WebSite SearchAction targets /s?keywords={search_term_string} (not the ignored ?q=)",
-    templates.length === 1 && /\/s\?keywords=\{search_term_string\}$/.test(templates[0]),
+    "WebSite SearchAction targets /s?q={search_term_string}",
+    templates.length === 1 && /\/s\?q=\{search_term_string\}$/.test(templates[0]),
     templates.join(" ") || "no WebSite JSON-LD",
   );
 }

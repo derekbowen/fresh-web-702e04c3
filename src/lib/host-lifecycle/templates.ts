@@ -305,7 +305,7 @@ export function sampleVars(overrides: Partial<TemplateVars> = {}): TemplateVars 
     missing_pieces: ["address"],
     publish_url: "https://www.poolrentalnearme.com/l/backyard-saltwater-pool-with-shade/00000000-0000-0000-0000-000000000000/draft/photos",
     stripe_url: "https://www.poolrentalnearme.com/account/payments",
-    wizard_url: "https://www.poolrentalnearme.com/wizard/",
+    wizard_url: "https://www.poolrentalnearme.com/sell",
     support_phone: null,
     support_email: "support@poolrentalnearme.com",
     unsubscribe_url: "https://www.poolrentalnearme.com/unsubscribe?token=sample",

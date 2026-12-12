@@ -7,7 +7,7 @@ const PATH = "/p/pool-party-rentals";
 const TITLE = "Pool Party Rentals by the Hour | Pool Rental Near Me";
 const DESCRIPTION =
   "Book a private backyard for your birthday, graduation, baby shower, or company offsite.";
-const LIST_HREF = "/wizard/";
+const LIST_HREF = "/sell";
 
 const CITY_LINKS = [
   { name: "Los Angeles, CA", slug: "los-angeles-ca" },
@@ -152,7 +152,7 @@ function PoolPartyRentalsPage() {
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a
-                href="/s?keyword=pool%20party"
+                href="/s?q=pool%20party"
                 className="inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-base font-semibold text-primary-foreground shadow-lg transition hover:opacity-90"
               >
                 Find a pool party rental near you
@@ -278,15 +278,15 @@ function PoolPartyRentalsPage() {
             <h2>What to filter for when you search</h2>
             <ul>
               <li>
-                <a href="/s?keyword=heated">Heated pools</a>{" "}
+                <a href="/s?q=heated">Heated pools</a>{" "}
                 so cool mornings and shoulder-season dates still work.
               </li>
               <li>
-                <a href="/s?keyword=hot%20tub">Hot tub listings</a>{" "}
+                <a href="/s?q=hot%20tub">Hot tub listings</a>{" "}
                 for bachelorettes, anniversaries, and adult-only parties.
               </li>
               <li>
-                <a href="/s?keyword=saltwater">Saltwater pools</a>{" "}
+                <a href="/s?q=saltwater">Saltwater pools</a>{" "}
                 for guests with chlorine sensitivities or kids with eczema.
               </li>
             </ul>
@@ -337,7 +337,7 @@ function PoolPartyRentalsPage() {
             <ol>
               <li>
                 <strong>Search by city.</strong>{" "}
-                <a href="/s?keyword=pool%20party">Browse pool party listings</a>{" "}
+                <a href="/s?q=pool%20party">Browse pool party listings</a>{" "}
                 near you and filter by date, group size, and amenities.
               </li>
               <li>
@@ -401,7 +401,7 @@ function PoolPartyRentalsPage() {
               Browse party-friendly backyards in your city.
             </p>
             <a
-              href="/s?keyword=pool%20party"
+              href="/s?q=pool%20party"
               className="mt-5 inline-flex items-center justify-center rounded-full bg-primary px-8 py-3 text-base font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
             >
               Find a pool party rental near you

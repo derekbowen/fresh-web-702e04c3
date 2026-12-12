@@ -76,7 +76,7 @@ const PRIMARY_NAV: NavLink[] = [
 const APP_NAV: NavLink[] = [
 ];
 
-const LIST_SPACE_HREF = "/wizard/";
+const LIST_SPACE_HREF = "/sell";
 
 const ACCOUNT_LINKS: NavLink[] = [
   { label: "Inbox", href: "/inbox/sales" },
@@ -260,7 +260,7 @@ function SiteHeaderInner({ isAuthed, hideMobileBar = false }: { isAuthed: boolea
             </div>
           ) : (
             <div className="hidden items-center gap-4 md:flex">
-              <a href={marketplace("/signup")} className={navLinkClass}>
+              <a href={marketplace("/login")} className={navLinkClass}>
                 Sign up
               </a>
               <a href={marketplace("/login")} className={navLinkClass}>
@@ -393,7 +393,7 @@ function SiteHeaderInner({ isAuthed, hideMobileBar = false }: { isAuthed: boolea
                 <>
                   <li>
                     <a
-                      href={marketplace("/signup")}
+                      href={marketplace("/login")}
                       onClick={close}
                       className="block rounded-md px-3 py-3 text-base font-medium text-foreground hover:bg-muted"
                     >

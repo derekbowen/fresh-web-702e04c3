@@ -56,6 +56,8 @@ Allow: /s
 Disallow: /s?
 
 Sitemap: ${SITE_URL}/sitemap.xml
+# The marketplace's own listing sitemaps (pool pages at /l/), served by the new marketplace.
+Sitemap: ${SITE_URL}/sitemap-marketplace.xml
 `
           : country
             ? countryRobotsTxt(country, SITE_URL)

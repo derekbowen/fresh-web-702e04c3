@@ -96,12 +96,12 @@ const TROUBLE = [
 ];
 
 const USE_CASES = [
-  { icon: PartyPopper, title: "Birthdays & parties", desc: "Rent the whole backyard for the afternoon.", href: "/s?keyword=party" },
+  { icon: PartyPopper, title: "Birthdays & parties", desc: "Rent the whole backyard for the afternoon.", href: "/s?q=party" },
   { icon: Users, title: "Quiet family swims", desc: "Skip crowded public pools. 2-hour bookings under $100 in most cities.", href: "/s" },
-  { icon: Camera, title: "Photoshoots & content", desc: "Photographers and creators book private pools by the hour for shoots.", href: "/s?keyword=photoshoot" },
+  { icon: Camera, title: "Photoshoots & content", desc: "Photographers and creators book private pools by the hour for shoots.", href: "/s?q=photoshoot" },
   { icon: Flame, title: "Hot tub nights", desc: "Heated pool, hot tub, fire pit. Filter for properties that have all three.", href: "/amenity/hot-tub" },
-  { icon: HeartPulse, title: "Pool therapy & rehab", desc: "Warm-water pools by the hour for swim therapy, aquatic rehab, and seniors.", href: "/s?keyword=therapy" },
-  { icon: Dumbbell, title: "Group fitness", desc: "Aqua aerobics, swim team practice, and personal training in private pools.", href: "/s?keyword=fitness" },
+  { icon: HeartPulse, title: "Pool therapy & rehab", desc: "Warm-water pools by the hour for swim therapy, aquatic rehab, and seniors.", href: "/s?q=therapy" },
+  { icon: Dumbbell, title: "Group fitness", desc: "Aqua aerobics, swim team practice, and personal training in private pools.", href: "/s?q=fitness" },
 ];
 
 const FAQS = [

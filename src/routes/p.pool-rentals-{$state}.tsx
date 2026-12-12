@@ -127,7 +127,7 @@ function StateHubPage() {
               Browse all pools
             </a>
             <a
-              href="/wizard/"
+              href="/sell"
               className="inline-flex items-center justify-center rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-sm transition hover:border-primary"
             >
               List your pool
@@ -204,7 +204,7 @@ function StateHubPage() {
             and keep 100% of their listed price — 0% host fees.
           </p>
           <a
-            href="/wizard/"
+            href="/sell"
             className="mt-5 inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
           >
             Get started in {stateName}

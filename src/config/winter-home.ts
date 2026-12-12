@@ -50,14 +50,14 @@ export const WINTER_FEATURED_COUNT = 6;
  */
 export const SEARCH_URLS = {
   all: "/s",
-  indoor: "/s?pub_categoryLevel1=pool&pub_categoryLevel2=indoorpools",
-  heated: "/s?pub_poolAmenities=heated",
-  hotTub: "/s?pub_poolAmenities=hot_tub",
-  birthday: "/s?keywords=birthday",
-  swimLessons: "/s?keywords=lesson",
-  holidayParty: "/s?keywords=holiday%20party",
-  familyDay: "/s?keywords=family",
-  poolParty: "/s?keywords=party",
+  indoor: "/s?q=indoor",
+  heated: "/s?q=heated",
+  hotTub: "/s?q=hot%20tub",
+  birthday: "/s?q=birthday",
+  swimLessons: "/s?q=lesson",
+  holidayParty: "/s?q=holiday%20party",
+  familyDay: "/s?q=family",
+  poolParty: "/s?q=party",
 } as const;
 
 export type Chip = { label: string; href: string };

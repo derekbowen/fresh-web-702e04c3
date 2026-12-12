@@ -1,28 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { SITE_URL } from "@/lib/seo";
-import { pagedSitemapResponse, sitemapUnavailableResponse } from "@/lib/sitemap";
-import { loadListingEntries } from "@/lib/sitemap-sources";
+import { sitemapGoneResponse } from "@/lib/sitemap";
 
 /**
- * Sitemap of Sharetribe listings mirrored into `synced_listings`.
- * Listing pages live at /l/{slug}/{sharetribe_id} (owned by the
- * Sharetribe marketplace, proxied by nginx).
+ * Retired at the move to the new marketplace: 410 Gone.
  *
- * Mirror table is refreshed by the listing-sync job; sitemap reads
- * the mirror to avoid burning Sharetribe API quota on every fetch.
- * Configuration listings are left out (NON_PUBLIC_LISTING_IDS and the title
- * marker in src/lib/sitemap-rules.ts).
+ * This file listed the Sharetribe listings mirrored into `synced_listings`, at
+ * /l/{slug}/{sharetribe_id}. Those addresses now redirect to the listings'
+ * new pages, and a sitemap must list only the final address. The new
+ * marketplace lists its own listing pages in /sitemap-marketplace.xml, which
+ * robots.txt names; this app no longer lists any /l/ page.
  */
 export const Route = createFileRoute("/sitemap-listings.xml")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
-        const list = await loadListingEntries(supabaseAdmin, SITE_URL);
-        // Failed read: 503, not a 200 with an empty <urlset>.
-        if (!list.ok) return sitemapUnavailableResponse();
-        return pagedSitemapResponse(request, list.data);
-      },
+      GET: () =>
+        sitemapGoneResponse(
+          "Pool listings moved to the new marketplace, which lists them in /sitemap-marketplace.xml.",
+        ),
     },
   },
 });

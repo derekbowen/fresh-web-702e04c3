@@ -112,7 +112,7 @@ const PROPS: Omit<ToolPlaceholderProps, "breadcrumbItems"> = {
   faqs: FAQS,
   primaryCta: {
     label: "List my pool — it's free",
-    href: "/wizard/",
+    href: "/sell",
   },
   secondaryCta: { label: "See the full host guide", href: "/p/hosting" },
 };

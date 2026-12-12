@@ -15,7 +15,6 @@ import {
   latestLastmod,
   loadBlogEntries,
   loadContentGroupEntries,
-  loadListingEntries,
   type ListOutcome,
   type SitemapEntry,
 } from "@/lib/sitemap-sources";
@@ -216,10 +215,6 @@ async function buildIndexXml(): Promise<string> {
     "/sitemap-pages-blog.xml",
     await countRemembered("/sitemap-pages-blog.xml", () => loadBlogEntries(db, SITE_URL)),
   );
-  const listingCount = requireCount(
-    "/sitemap-listings.xml",
-    await countRemembered("/sitemap-listings.xml", () => loadListingEntries(db, SITE_URL)),
-  );
 
   // 2. Per-template-type content_pages sub-sitemaps (with auto-pagination).
   // A group with no entries (money, cities today) is not listed.
@@ -238,8 +233,9 @@ async function buildIndexXml(): Promise<string> {
   // sitemap-pages-academy.xml. The route still answers with an empty urlset so
   // the URL never 404s in Search Console.
 
-  // 2d. Sharetribe listings (mirror in `synced_listings`, served at /l/{slug}/{id})
-  entries.push(...pagedEntries("/sitemap-listings.xml", listingCount.count ?? 0, listingCount.latest));
+  // 2d. Pool listings are no longer listed here: the new marketplace serves them at /l/ and lists
+  // them in its own /sitemap-marketplace.xml, named in robots.txt. The old Sharetribe addresses in
+  // /sitemap-listings.xml redirect to the new ones, so they stay out of the index.
 
   const xml = buildSitemapIndexXml(entries);
   indexCache = { at: Date.now(), xml };
