@@ -35,6 +35,7 @@ import {
 } from "./sitemap-rules.ts";
 import { countryForSlug, slugOrFilter, type CountrySite } from "./country-sites.ts";
 import { isComparisonDuplicatePath } from "./comparison-duplicates.ts";
+import { fromInventory, listingPath } from "./inventory-read-source.ts";
 
 /** Rows asked for per request. Equal to the PostgREST cap; see the header. */
 export const READ_WINDOW = 1000;
@@ -531,8 +532,7 @@ export async function loadListingEntries(
   siteUrl: string,
 ): Promise<ListOutcome<SitemapEntry>> {
   const rows = await readAllRows<ListingRow>("sitemap synced_listings", (from, to, signal) =>
-    supabase
-      .from("synced_listings")
+    fromInventory(supabase)
       .select("slug, sharetribe_id, primary_image_url, title, updated_at")
       .eq("state", "published")
       .eq("is_deleted", false)
@@ -548,7 +548,7 @@ export async function loadListingEntries(
   for (const r of rows.data) {
     if (listingExclusion(r)) continue;
     const e: SitemapEntry = {
-      loc: `${siteUrl}/l/${r.slug}/${r.sharetribe_id}`,
+      loc: `${siteUrl}${listingPath(r.slug, r.sharetribe_id)}`,
       lastmod: r.updated_at ?? null,
     };
     if (r.primary_image_url) e.images = [{ loc: r.primary_image_url, title: r.title ?? undefined }];

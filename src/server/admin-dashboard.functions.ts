@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { fromInventory } from "@/lib/inventory-read-source";
 
 export type DashboardStats = {
   contentPages: {
@@ -170,9 +171,9 @@ export const getDashboardStats = createServerFn({ method: "GET" })
       cnt(sb.from("cities").select("*", { count: "exact", head: true }).eq("is_published", true)),
       cnt(sb.from("providers").select("*", { count: "exact", head: true })),
       cnt(sb.from("providers").select("*", { count: "exact", head: true }).eq("is_published", true)),
-      cnt(sb.from("synced_listings").select("*", { count: "exact", head: true }).eq("is_deleted", false)),
-      cntSafe(sb.from("synced_listings").select("*", { count: "exact", head: true }).eq("is_deleted", false).gte("created_at", week)),
-      cntSafe(sb.from("synced_listings").select("*", { count: "exact", head: true }).eq("is_deleted", false).gte("created_at", startOfTodayIso)),
+      cnt(fromInventory(sb).select("*", { count: "exact", head: true }).eq("is_deleted", false)),
+      cntSafe(fromInventory(sb).select("*", { count: "exact", head: true }).eq("is_deleted", false).gte("created_at", week)),
+      cntSafe(fromInventory(sb).select("*", { count: "exact", head: true }).eq("is_deleted", false).gte("created_at", startOfTodayIso)),
       cnt(sb.from("profiles").select("*", { count: "exact", head: true })),
       cntSafe(sb.from("profiles").select("*", { count: "exact", head: true }).gte("created_at", startOfTodayIso)),
       cntSafe(sb.from("profiles").select("*", { count: "exact", head: true }).gte("created_at", week)),

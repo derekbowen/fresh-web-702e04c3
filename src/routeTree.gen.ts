@@ -196,6 +196,8 @@ import { Route as ApiPublicHooksSeoSelfTestRouteImport } from './routes/api/publ
 import { Route as ApiPublicHooksSeoFixWorkerRouteImport } from './routes/api/public/hooks/seo-fix-worker'
 import { Route as ApiPublicHooksProviderAiWorkerRouteImport } from './routes/api/public/hooks/provider-ai-worker'
 import { Route as ApiPublicHooksLinkAutoFixRouteImport } from './routes/api/public/hooks/link-auto-fix'
+import { Route as ApiPublicHooksInventorySyncRouteImport } from './routes/api/public/hooks.inventory-sync'
+import { Route as ApiPublicHooksInventoryStatusRouteImport } from './routes/api/public/hooks.inventory-status'
 import { Route as ApiPublicHooksIntercomSyncRouteImport } from './routes/api/public/hooks/intercom-sync'
 import { Route as ApiPublicHooksIntercomRouteImport } from './routes/api/public/hooks/intercom'
 import { Route as ApiPublicHooksIgLeadHunterRouteImport } from './routes/api/public/hooks.ig-lead-hunter'
@@ -1187,6 +1189,18 @@ const ApiPublicHooksLinkAutoFixRoute =
     path: '/api/public/hooks/link-auto-fix',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksInventorySyncRoute =
+  ApiPublicHooksInventorySyncRouteImport.update({
+    id: '/api/public/hooks/inventory-sync',
+    path: '/api/public/hooks/inventory-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksInventoryStatusRoute =
+  ApiPublicHooksInventoryStatusRouteImport.update({
+    id: '/api/public/hooks/inventory-status',
+    path: '/api/public/hooks/inventory-status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksIntercomSyncRoute =
   ApiPublicHooksIntercomSyncRouteImport.update({
     id: '/api/public/hooks/intercom-sync',
@@ -1475,6 +1489,8 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/ig-lead-hunter': typeof ApiPublicHooksIgLeadHunterRoute
   '/api/public/hooks/intercom': typeof ApiPublicHooksIntercomRoute
   '/api/public/hooks/intercom-sync': typeof ApiPublicHooksIntercomSyncRoute
+  '/api/public/hooks/inventory-status': typeof ApiPublicHooksInventoryStatusRoute
+  '/api/public/hooks/inventory-sync': typeof ApiPublicHooksInventorySyncRoute
   '/api/public/hooks/link-auto-fix': typeof ApiPublicHooksLinkAutoFixRoute
   '/api/public/hooks/provider-ai-worker': typeof ApiPublicHooksProviderAiWorkerRoute
   '/api/public/hooks/seo-fix-worker': typeof ApiPublicHooksSeoFixWorkerRoute
@@ -1681,6 +1697,8 @@ export interface FileRoutesByTo {
   '/api/public/hooks/ig-lead-hunter': typeof ApiPublicHooksIgLeadHunterRoute
   '/api/public/hooks/intercom': typeof ApiPublicHooksIntercomRoute
   '/api/public/hooks/intercom-sync': typeof ApiPublicHooksIntercomSyncRoute
+  '/api/public/hooks/inventory-status': typeof ApiPublicHooksInventoryStatusRoute
+  '/api/public/hooks/inventory-sync': typeof ApiPublicHooksInventorySyncRoute
   '/api/public/hooks/link-auto-fix': typeof ApiPublicHooksLinkAutoFixRoute
   '/api/public/hooks/provider-ai-worker': typeof ApiPublicHooksProviderAiWorkerRoute
   '/api/public/hooks/seo-fix-worker': typeof ApiPublicHooksSeoFixWorkerRoute
@@ -1888,6 +1906,8 @@ export interface FileRoutesById {
   '/api/public/hooks/ig-lead-hunter': typeof ApiPublicHooksIgLeadHunterRoute
   '/api/public/hooks/intercom': typeof ApiPublicHooksIntercomRoute
   '/api/public/hooks/intercom-sync': typeof ApiPublicHooksIntercomSyncRoute
+  '/api/public/hooks/inventory-status': typeof ApiPublicHooksInventoryStatusRoute
+  '/api/public/hooks/inventory-sync': typeof ApiPublicHooksInventorySyncRoute
   '/api/public/hooks/link-auto-fix': typeof ApiPublicHooksLinkAutoFixRoute
   '/api/public/hooks/provider-ai-worker': typeof ApiPublicHooksProviderAiWorkerRoute
   '/api/public/hooks/seo-fix-worker': typeof ApiPublicHooksSeoFixWorkerRoute
@@ -2096,6 +2116,8 @@ export interface FileRouteTypes {
     | '/api/public/hooks/ig-lead-hunter'
     | '/api/public/hooks/intercom'
     | '/api/public/hooks/intercom-sync'
+    | '/api/public/hooks/inventory-status'
+    | '/api/public/hooks/inventory-sync'
     | '/api/public/hooks/link-auto-fix'
     | '/api/public/hooks/provider-ai-worker'
     | '/api/public/hooks/seo-fix-worker'
@@ -2302,6 +2324,8 @@ export interface FileRouteTypes {
     | '/api/public/hooks/ig-lead-hunter'
     | '/api/public/hooks/intercom'
     | '/api/public/hooks/intercom-sync'
+    | '/api/public/hooks/inventory-status'
+    | '/api/public/hooks/inventory-sync'
     | '/api/public/hooks/link-auto-fix'
     | '/api/public/hooks/provider-ai-worker'
     | '/api/public/hooks/seo-fix-worker'
@@ -2508,6 +2532,8 @@ export interface FileRouteTypes {
     | '/api/public/hooks/ig-lead-hunter'
     | '/api/public/hooks/intercom'
     | '/api/public/hooks/intercom-sync'
+    | '/api/public/hooks/inventory-status'
+    | '/api/public/hooks/inventory-sync'
     | '/api/public/hooks/link-auto-fix'
     | '/api/public/hooks/provider-ai-worker'
     | '/api/public/hooks/seo-fix-worker'
@@ -2647,6 +2673,8 @@ export interface RootRouteChildren {
   ApiPublicHooksIgLeadHunterRoute: typeof ApiPublicHooksIgLeadHunterRoute
   ApiPublicHooksIntercomRoute: typeof ApiPublicHooksIntercomRoute
   ApiPublicHooksIntercomSyncRoute: typeof ApiPublicHooksIntercomSyncRoute
+  ApiPublicHooksInventoryStatusRoute: typeof ApiPublicHooksInventoryStatusRoute
+  ApiPublicHooksInventorySyncRoute: typeof ApiPublicHooksInventorySyncRoute
   ApiPublicHooksLinkAutoFixRoute: typeof ApiPublicHooksLinkAutoFixRoute
   ApiPublicHooksProviderAiWorkerRoute: typeof ApiPublicHooksProviderAiWorkerRoute
   ApiPublicHooksSeoFixWorkerRoute: typeof ApiPublicHooksSeoFixWorkerRoute
@@ -3973,6 +4001,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksLinkAutoFixRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/inventory-sync': {
+      id: '/api/public/hooks/inventory-sync'
+      path: '/api/public/hooks/inventory-sync'
+      fullPath: '/api/public/hooks/inventory-sync'
+      preLoaderRoute: typeof ApiPublicHooksInventorySyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/inventory-status': {
+      id: '/api/public/hooks/inventory-status'
+      path: '/api/public/hooks/inventory-status'
+      fullPath: '/api/public/hooks/inventory-status'
+      preLoaderRoute: typeof ApiPublicHooksInventoryStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/intercom-sync': {
       id: '/api/public/hooks/intercom-sync'
       path: '/api/public/hooks/intercom-sync'
@@ -4428,6 +4470,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksIgLeadHunterRoute: ApiPublicHooksIgLeadHunterRoute,
   ApiPublicHooksIntercomRoute: ApiPublicHooksIntercomRoute,
   ApiPublicHooksIntercomSyncRoute: ApiPublicHooksIntercomSyncRoute,
+  ApiPublicHooksInventoryStatusRoute: ApiPublicHooksInventoryStatusRoute,
+  ApiPublicHooksInventorySyncRoute: ApiPublicHooksInventorySyncRoute,
   ApiPublicHooksLinkAutoFixRoute: ApiPublicHooksLinkAutoFixRoute,
   ApiPublicHooksProviderAiWorkerRoute: ApiPublicHooksProviderAiWorkerRoute,
   ApiPublicHooksSeoFixWorkerRoute: ApiPublicHooksSeoFixWorkerRoute,
