@@ -882,7 +882,7 @@ function validateFilter(expr) {
   if (bare.startsWith("ov.")) parsePgArray(bare.slice(3));
 }
 
-/** Evaluate one PostgREST filter (`eq.x`, `in.(a,b)`, `like.a%`, `is.null`, `cs.{a}`, `not.…`). */
+/** Evaluate one PostgREST filter (`eq.x`, `in.(a,b)`, `like.a%`, `imatch.a|b`, `is.null`, `cs.{a}`, `not.…`). */
 function matches(value, expr) {
   if (expr.startsWith("not.")) return !matches(value, expr.slice(4));
   const dot = expr.indexOf(".");
@@ -905,6 +905,10 @@ function matches(value, expr) {
       return typeof value === "string" && pattern(arg, "").test(value);
     case "ilike":
       return typeof value === "string" && pattern(arg, "i").test(value);
+    case "match": // POSIX regex; the patterns the app sends are plain alternations JavaScript reads the same
+      return typeof value === "string" && new RegExp(arg).test(value);
+    case "imatch":
+      return typeof value === "string" && new RegExp(arg, "i").test(value);
     case "is":
       return arg === "null" ? value === null || value === undefined : String(value) === arg;
     case "cs":
@@ -1600,6 +1604,16 @@ async function healthyPhase(phase) {
       `${path} -> 200 listing its fixture rows`,
       r.status === 200 && missing.length === 0,
       `${describe(r)}${missing.length ? `, missing ${missing.join(", ")}` : ""}`,
+    );
+  }
+  {
+    // The marketplace configuration listing is in the mirror with a slug and an id, but is not for guests.
+    const r = await get(PAGES.allLocations);
+    check(
+      phase,
+      `${PAGES.allLocations} does not link the configuration listing`,
+      r.status === 200 && !r.body.includes("config-listing-do-not-delete"),
+      describe(r),
     );
   }
 

@@ -35,7 +35,10 @@ type Settings = {
 
 const FROM_EMAIL = "alerts@poolrentalnearme.com";
 const FROM_NAME = "PRNM Follow-ups";
-const APP_BASE = "https://fresh-web.lovable.app";
+// Where the admin app is reached, for the "Open follow-ups" links in reminder emails and texts. The old
+// default, fresh-web.lovable.app, answers 404. Today /admin is served on www; when the marketplace switch
+// gives the admin its own hostname, set ADMIN_APP_URL to it (docs/MIGRATION-PREP.md, "Admin").
+const APP_BASE = (process.env.ADMIN_APP_URL?.trim() || "https://www.poolrentalnearme.com").replace(/\/+$/, "");
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));

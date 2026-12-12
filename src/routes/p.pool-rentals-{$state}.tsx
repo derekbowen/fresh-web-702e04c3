@@ -6,6 +6,7 @@ import { buildMeta } from "@/lib/seo";
 import { getStateHub } from "@/server/state-hub.functions";
 import { isReadUnavailable } from "@/lib/failed-read";
 import { queryListings, type ListingSummary } from "@/server/sharetribe.functions";
+import { isNonPublicListing } from "@/lib/sitemap-rules";
 
 export const Route = createFileRoute("/p/pool-rentals-{$state}")({
   loader: async ({ params }) => {
@@ -29,7 +30,8 @@ export const Route = createFileRoute("/p/pool-rentals-{$state}")({
       const res = await queryListings({
         data: { stateCode: data.stateCode, perPage: 12, page: 1 },
       });
-      listings = res.listings ?? [];
+      // Marketplace configuration listings are not for guests.
+      listings = (res.listings ?? []).filter((l) => !isNonPublicListing(l));
     } catch (err) {
       console.error("[pool-rentals-$state] listings fetch failed:", err);
     }
