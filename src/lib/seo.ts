@@ -247,7 +247,7 @@ export function websiteJsonLd() {
         "@type": "EntryPoint",
         // `keywords` is the full-text parameter WEST's SearchPage validates
         // and passes to the listings query; it ignores `q`.
-        urlTemplate: `${SITE_URL}/s?keywords={search_term_string}`,
+        urlTemplate: `${SITE_URL}/s?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },

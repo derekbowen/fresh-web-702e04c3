@@ -119,7 +119,7 @@ export function HostAcqCityTemplate({
     return n;
   };
   // The direct listing-wizard URL. /l/draft/0000…/new/details is a 302 to it.
-  const LIST_POOL_HREF = "/wizard/";
+  const LIST_POOL_HREF = "/sell";
   // RENTER topic and non-English pages keep their stored description as the
   // hero's first paragraph (it is about the occasion / in the page's language).
   const renterLede =

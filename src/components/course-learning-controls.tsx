@@ -161,7 +161,7 @@ export function CourseLearningControls({ courseSlug, courseTitle, expectedMinute
           <Button disabled variant="outline">Loading…</Button>
         ) : !signedIn ? (
           <Button asChild>
-            <a href="/signup">Sign up to track progress</a>
+            <a href="/login">Sign up to track progress</a>
           </Button>
         ) : status?.is_completed && status.certificate_uid ? (
           <div className="flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ const PATH = "/p/private-pool-rental";
 const TITLE = "Private Pool Rental by the Hour | Pool Rental Near Me";
 const DESCRIPTION =
   "Book a private pool rental by the hour. Heated pools, hot tubs, saltwater backyards.";
-const LIST_HREF = "/wizard/";
+const LIST_HREF = "/sell";
 
 const CITY_LINKS = [
   { name: "Los Angeles, CA", slug: "los-angeles-ca" },
@@ -267,16 +267,16 @@ function PrivatePoolRentalPage() {
             </p>
             <ul>
               <li>
-                <a href="/s?keyword=heated">Heated pools</a>{" "}
+                <a href="/s?q=heated">Heated pools</a>{" "}
                 for cooler months and year-round bookings.
               </li>
               <li>
-                <a href="/s?keyword=hot%20tub">Hot tub listings</a>{" "}
+                <a href="/s?q=hot%20tub">Hot tub listings</a>{" "}
                 for year-round bookable spots, great for cold-weather dates and
                 small gatherings.
               </li>
               <li>
-                <a href="/s?keyword=saltwater">Saltwater pools</a>{" "}
+                <a href="/s?q=saltwater">Saltwater pools</a>{" "}
                 for people with chlorine sensitivities or kids with eczema.
               </li>
             </ul>

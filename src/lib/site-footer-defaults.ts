@@ -42,7 +42,7 @@ export const DEFAULT_FOOTER: SiteFooterSettings = {
     { label: "Pool Rental Near Me vs Vrbo", href: "/p/vrbo-vs-pool-rental-near-me" },
   ],
   host_links: [
-    { label: "List Your Pool for Free", href: "/wizard/" },
+    { label: "List Your Pool for Free", href: "/sell" },
     { label: "How Hosting Works", href: "/p/hosting" },
     { label: "Find Locations Near You", href: "/p/all-locations" },
     { label: "Earnings Calculator", href: "/p/earnings-calculator" },

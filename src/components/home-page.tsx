@@ -225,7 +225,7 @@ function HomePageInner({ data }: { data: HomeData | undefined | null }) {
                 Find a pool near me&nbsp;&nbsp;&rarr;
               </a>
               <a
-                href="/wizard/"
+                href="/sell"
                 aria-label="List your pool — keep 100%, zero host fees"
                 className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-white/90 px-8 py-3 text-base font-semibold text-white transition-transform hover:scale-[1.02] sm:text-lg"
               >
@@ -261,7 +261,7 @@ function HomePageInner({ data }: { data: HomeData | undefined | null }) {
             <div className="mt-3.5 flex flex-col items-center justify-center gap-2.5 sm:flex-row sm:gap-5">
               <a href="/p/elearning-academy-migrating-from-swimply-to-prnm-complete-switch-guide" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">Switching from Swimply &rarr;</a>
               <a href="/p/elearning-academy-multi-platform-hosting-cross-listing-prnm-swimply-peerspace" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">Cross-listing guide &rarr;</a>
-              <a href="/wizard/" className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-glow">List your pool &rarr;</a>
+              <a href="/sell" className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary-glow">List your pool &rarr;</a>
             </div>
           </div>
         </section>
@@ -295,7 +295,7 @@ function HomePageInner({ data }: { data: HomeData | undefined | null }) {
             </p>
             <div className="mt-7">
               <a
-                href="/wizard/"
+                href="/sell"
                 aria-label="List your pool for free"
                 className="inline-flex items-center justify-center rounded-full bg-white px-9 py-4 text-base font-bold text-[#0B4A6F] shadow-xl transition-transform hover:scale-[1.03] sm:text-lg"
               >
@@ -386,11 +386,11 @@ function HomePageInner({ data }: { data: HomeData | undefined | null }) {
             </h2>
             <div className="mx-auto mt-6 grid max-w-2xl grid-cols-2 gap-3 sm:gap-4 md:max-w-4xl md:grid-cols-3">
               {[
-                { emoji: "👰", label: "Bachelorette", href: "/s?keywords=bachelorette", aria: "bachelorette parties" },
-                { emoji: "🎂", label: "Birthday", href: "/s?keywords=birthday", aria: "birthday parties" },
-                { emoji: "👨‍👩‍👧", label: "Family Day", href: "/s?keywords=family", aria: "family days" },
-                { emoji: "🏊", label: "Swim Lesson", href: "/s?keywords=lesson", aria: "swim lessons" },
-                { emoji: "🎉", label: "Pool Party", href: "/s?keywords=party", aria: "pool parties" },
+                { emoji: "👰", label: "Bachelorette", href: "/s?q=bachelorette", aria: "bachelorette parties" },
+                { emoji: "🎂", label: "Birthday", href: "/s?q=birthday", aria: "birthday parties" },
+                { emoji: "👨‍👩‍👧", label: "Family Day", href: "/s?q=family", aria: "family days" },
+                { emoji: "🏊", label: "Swim Lesson", href: "/s?q=lesson", aria: "swim lessons" },
+                { emoji: "🎉", label: "Pool Party", href: "/s?q=party", aria: "pool parties" },
                 { emoji: "🌤", label: "Just Tuesday", href: "/s", aria: "any day of the week" },
               ].map((t) => (
                 <a
@@ -879,7 +879,7 @@ function HomePageInner({ data }: { data: HomeData | undefined | null }) {
                 Find a pool near you
               </a>
               <a
-                href="/wizard/"
+                href="/sell"
                 className="inline-flex items-center justify-center rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-sm transition hover:border-primary hover:text-primary"
               >
                 List your pool
@@ -911,7 +911,7 @@ function HomePageInner({ data }: { data: HomeData | undefined | null }) {
               </p>
             </div>
             <a
-              href="/wizard/"
+              href="/sell"
               className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-7 py-3 text-base font-semibold text-primary shadow-lg transition-transform hover:scale-105"
             >
               List your pool →
@@ -984,15 +984,15 @@ import poolTypeIndoor from "@/assets/pool-types/indoor.jpg";
 // Each tile links to a marketplace search that actually narrows results
 // (keyword search, or the indoor category). Result counts verified 2026-09-09.
 const POOL_TYPES: { name: string; href: string; img: string }[] = [
-  { name: "Saltwater Pools", href: "/s?keywords=saltwater", img: poolTypeSalt },
-  { name: "Heated Pools", href: "/s?keywords=heated", img: poolTypeHeated },
-  { name: "Resort-Style Pools", href: "/s?keywords=resort", img: poolTypeResort },
-  { name: "Lap Pools", href: "/s?keywords=lap", img: poolTypeLap },
-  { name: "Pools with Hot Tubs", href: "/s?keywords=hot%20tub", img: poolTypeHotTub },
-  { name: "Pools with Outdoor Kitchens", href: "/s?keywords=kitchen", img: poolTypeKitchen },
-  { name: "Pools with Fire Pits", href: "/s?keywords=fire%20pit", img: poolTypeFire },
-  { name: "Pet-Friendly Pools", href: "/s?keywords=pet", img: poolTypePet },
-  { name: "Pools with Outdoor Theaters", href: "/s?keywords=theater", img: poolTypeTheater },
+  { name: "Saltwater Pools", href: "/s?q=saltwater", img: poolTypeSalt },
+  { name: "Heated Pools", href: "/s?q=heated", img: poolTypeHeated },
+  { name: "Resort-Style Pools", href: "/s?q=resort", img: poolTypeResort },
+  { name: "Lap Pools", href: "/s?q=lap", img: poolTypeLap },
+  { name: "Pools with Hot Tubs", href: "/s?q=hot%20tub", img: poolTypeHotTub },
+  { name: "Pools with Outdoor Kitchens", href: "/s?q=kitchen", img: poolTypeKitchen },
+  { name: "Pools with Fire Pits", href: "/s?q=fire%20pit", img: poolTypeFire },
+  { name: "Pet-Friendly Pools", href: "/s?q=pet", img: poolTypePet },
+  { name: "Pools with Outdoor Theaters", href: "/s?q=theater", img: poolTypeTheater },
   { name: "Indoor Pools", href: "/s?pub_categoryLevel1=pool&pub_categoryLevel2=indoorpools", img: poolTypeIndoor },
 ];
 

@@ -25,7 +25,7 @@ const DESCRIPTION =
   "Pool Rental Near Me hosts follow good neighbor practices: notify neighbors, share contact info, limit guests and noise, and stay on-site for larger reservations. Report a host any time.";
 
 const REPORT_HREF = "mailto:support@poolrentalnearme.com?subject=Report%20a%20host%20-%20neighbor%20concern";
-const SIGNUP_HREF = "/signup";
+const SIGNUP_HREF = "/login";
 
 const PRACTICES = [
   {
