@@ -8,7 +8,7 @@ on:
       - '.github/workflows/internal-links.yml'
   workflow_dispatch:
   schedule:
-    # Daily at 06:30 UTC against the published preview
+    # Daily at 06:30 UTC against production
     - cron: '30 6 * * *'
 
 jobs:
@@ -16,8 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      # Stable preview URL (immutable; serves latest preview build)
-      BASE_URL: https://project--4831238c-ae4b-468a-bfd8-41cba26ba0b1-dev.lovable.app
+      # Production, served by EAST. The Lovable preview this used to point at answers 403 to every
+      # request (since 2026-11), so the check failed whatever the code did. Pull requests are checked
+      # against production too: serving a PR's build here would need the service-role key, because
+      # city pages read the database with it.
+      BASE_URL: https://www.poolrentalnearme.com
       MAX_PAGES: '120'
       CONCURRENCY: '6'
       TIMEOUT_MS: '20000'

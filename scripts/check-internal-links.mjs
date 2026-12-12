@@ -66,13 +66,15 @@ function extractLinks(html, fromPath) {
   const internal = [];
   for (const raw of out) {
     const href = stripHash(raw.trim());
-    if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
+    if (!href || href.startsWith("#")) continue;
+    // Any scheme other than http(s) (mailto:, tel:, sms:, javascript:, ...) is not a page to fetch.
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !/^https?:/i.test(href)) continue;
     let path;
     if (/^https?:\/\//i.test(href)) {
       try {
         const u = new URL(href);
         // Only treat as internal if it points back at our test origin or prod.
-        if (u.origin !== BASE && !/poolrentalnearme\.com$/i.test(u.hostname)) continue;
+        if (u.origin !== BASE && !/^(www\.)?poolrentalnearme\.com$/i.test(u.hostname)) continue;
         path = u.pathname + (u.search || "");
       } catch {
         continue;

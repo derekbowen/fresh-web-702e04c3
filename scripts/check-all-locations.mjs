@@ -9,14 +9,23 @@
  * of generated links to catch DB rows that produce broken URLs.
  *
  * Env:
- *   BASE_URL          default https://project--<id>-dev.lovable.app
+ *   BASE_URL          default https://www.poolrentalnearme.com (production, served by EAST)
  *   SAMPLE_PER_GROUP  number of links per group to live-check (default 10)
  *   TIMEOUT_MS        per-request timeout (default 15000)
  */
 
-const BASE = (process.env.BASE_URL || "https://project--4831238c-ae4b-468a-bfd8-41cba26ba0b1-dev.lovable.app").replace(/\/$/, "");
+const BASE = (process.env.BASE_URL || "https://www.poolrentalnearme.com").replace(/\/$/, "");
 const SAMPLE = Number(process.env.SAMPLE_PER_GROUP || 10);
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 15000);
+const CONCURRENCY = Math.max(1, Number(process.env.CONCURRENCY || 6));
+// At most CONCURRENCY requests at a time: the checks run against production (www.poolrentalnearme.com).
+async function mapLimit(items, limit, fn) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await fn(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
 const TARGET = "/p/all-locations";
 
 // Top-level path prefixes that resolve in production (nginx forwards them
@@ -24,6 +33,7 @@ const TARGET = "/p/all-locations";
 const ALLOWED_PREFIXES = [
   "/p/", "/l/", "/s", "/landing-page", "/sitemap", "/robots.txt", "/fw-assets/",
   "/privacy-policy", "/terms-of-service",
+  "/wizard/", // the marketplace's listing wizard (nginx: WEST today, the new site after the switch)
   // Sharetribe
   "/login", "/signup", "/inbox", "/auth/", "/account/", "/profile/",
   "/messages/", "/listings/", "/saved-listings",
@@ -65,12 +75,14 @@ function extractHrefs(html) {
 
 function classify(href) {
   const h = href.split("#")[0].trim();
-  if (!h || h.startsWith("mailto:") || h.startsWith("tel:")) return null;
+  if (!h) return null;
+  // Any scheme other than http(s) (mailto:, tel:, sms:, javascript:, ...) is not a page to fetch.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(h) && !/^https?:/i.test(h)) return null;
   let path;
   if (/^https?:\/\//i.test(h)) {
     try {
       const u = new URL(h);
-      if (u.origin !== BASE && !/poolrentalnearme\.com$/i.test(u.hostname)) return null;
+      if (u.origin !== BASE && !/^(www\.)?poolrentalnearme\.com$/i.test(u.hostname)) return null;
       path = u.pathname + (u.search || "");
     } catch { return null; }
   } else if (h.startsWith("/")) {
@@ -123,8 +135,7 @@ for (const [, list] of buckets) {
 console.log(`Live-checking ${sampled.length} sampled links...`);
 
 const broken = [];
-await Promise.all(
-  sampled.map(async (p) => {
+await mapLimit(sampled, CONCURRENCY, async (p) => {
     try {
       const r = await fetchWithTimeout(BASE + p, { method: "GET", headers: { "user-agent": "all-locations-check" } });
       if (r.status === 200) return;
@@ -140,8 +151,7 @@ await Promise.all(
     } catch (e) {
       broken.push({ path: p, status: 0, error: e.message });
     }
-  }),
-);
+});
 if (broken.length) failures.push({ kind: "live-404", paths: broken });
 
 if (failures.length) {

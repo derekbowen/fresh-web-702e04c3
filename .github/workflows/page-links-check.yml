@@ -17,7 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      BASE_URL: https://project--4831238c-ae4b-468a-bfd8-41cba26ba0b1-dev.lovable.app
+      # Production, served by EAST (the Lovable preview it used answers 403 to every request).
+      BASE_URL: https://www.poolrentalnearme.com
       TARGETS: /p/how-it-works,/p/hosting,/p/swimply-alternative-vs-pool-rental-near-me
       SAMPLE_PER_GROUP: '15'
       TIMEOUT_MS: '20000'
