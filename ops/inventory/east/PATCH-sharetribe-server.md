@@ -41,8 +41,17 @@ Sunoblack ids.
   `signal: AbortSignal.timeout(10_000)` to both `fetch` calls.
 - **The direct Sharetribe path of `searchListings`** (used when no mirror filter applies) has no test or
   config filter and no state filter: it is why the Texas hub shows cards from every state, including
-  "CONFIG LISTING - DO NOT DELETE". The repo-side fix is on branch `claude/migration-prep` (the state hub
-  passes its state and filters its results); after the switch this path must not be reached at all.
+  "CONFIG LISTING - DO NOT DELETE". Branch `claude/migration-prep` filters configuration listings out of the
+  hub's results in the repo. The state filter is prepared, not made (`docs/MIGRATION-PREP.md` on that branch,
+  "State hubs show listings from every state"): it needs the owner's sign-off. After the switch this path must
+  not be reached at all.
+
+## Before making it
+
+```sh
+cp src/server/sharetribe.server.ts /home/ubuntu/sharetribe.server.ts.before-inventory
+grep sharetribe.server.ts /home/ubuntu/fresh-web.east-only.sha256 > /home/ubuntu/sharetribe.server.ts.pin-before-inventory
+```
 
 ## Check after making it
 
@@ -52,3 +61,13 @@ git diff --stat                                # only the five pinned files may 
 npm run build && pm2 restart fresh-web         # through ops/deploy-east.sh, as every EAST deploy
 curl -s https://www.poolrentalnearme.com/p/pool-rentals-texas | grep -c '/l/'    # cards still present
 ```
+
+## Undo (runbook R4)
+
+```sh
+cp /home/ubuntu/sharetribe.server.ts.before-inventory src/server/sharetribe.server.ts
+# put the saved line back into /home/ubuntu/fresh-web.east-only.sha256 in place of the new one
+sha256sum -c /home/ubuntu/sharetribe.server.ts.pin-before-inventory    # OK
+```
+
+Then redeploy through `ops/deploy-east.sh`.
